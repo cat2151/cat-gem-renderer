@@ -43,9 +43,9 @@ node packages/gem-cli/gem-render.mjs packages/gem/examples/ruby-sparkle.json --o
 - 実行するたびに、`latest-render-preview/` にある前回の画像は消え、今回の画像に置き換わる。
 
 ### Web に公開する
-`main` に push すると、`.github/workflows/deploy-pages.yml` が `node tools/build-site.mjs` で `_site/` を作り、GitHub Pages に出す。リポジトリの Settings → Pages の Source には **GitHub Actions** を選んでおく。
+`main` に push すると、`.github/workflows/deploy-pages.yml` が `node tools/build-site.mjs` で `_site/` を作り、Jekyll で README を HTML（`README.html`・`README.ja.html`）にして、GitHub Pages に出す。リポジトリの Settings → Pages の Source には **GitHub Actions** を選んでおく。
 
-公開される物は、手元でも `node tools/build-site.mjs` で `_site/` に作って確かめられる。
+公開される物は、手元でも `node tools/build-site.mjs` で `_site/` に作って確かめられる（Jekyll を通す前の形）。
 
 ### 一覧のプレビューを作り直す
 ページの見た目を変えたら `npm run previews` で全部を、`npm run previews <名前>` で1枚だけを描き直す。自動では作り直されない。

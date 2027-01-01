@@ -27,8 +27,13 @@ jobs:
         with:
           node-version: 26
       - run: node tools/build-site.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./_site
+          destination: ./_site-html
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: _site-html
       - id: deployment
         uses: actions/deploy-pages@v4
