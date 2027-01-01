@@ -1,43 +1,43 @@
 # cat-gem-renderer
 
-Ray-tracing gems in your browser. Ray-tracing kaleidoscopes, too. Ray-tracing gold bars as well. An experimental project.
+Ray tracing gems in the browser. Ray tracing kaleidoscopes too. Ray tracing gold bars as well. This is an experimental project.
 
 ## Usage
 - https://cat2151.github.io/cat-gem-renderer/
-- Additionally, you can generate PNG files via the CLI (details below)
+- Additionally, PNG files can be generated via CLI (described below)
 
 ## Problems This Project Solves
-- Real-time ray tracing. Edit how gems shine on the fly. High-speed GPU required.
+- Real-time ray tracing. Edit how gems sparkle on the fly. Fast GPU required.
 - Visual fidelity. Renders reasonably beautiful images of gems, kaleidoscopes, and gold bars.
-- Browser-based. Environment-agnostic. However, high-speed GPU required.
-- License. Source code available under the MIT License.
-- CLI. Uses Node.js to offline-render gems and gold bars, generating sequential PNGs. Takes time on slow GPUs.
+- Browser-based. Environment-agnostic, though a fast GPU is required.
+- Licensing. Source code is available under the MIT license.
+- CLI. Uses Node.js for offline rendering of gems and gold bars to generate sequential PNGs. Takes longer on slower GPUs.
 
 ## Constraints
-- Requires a fast GPU. A slow GPU might result in 1 frame per second, while a fast GPU can achieve 60 frames per second or more.
+- Requires a fast GPU. A slow GPU might yield around 1 frame per second, while a fast GPU can achieve 60 frames per second.
 
 ## Concepts
-- Reality and direction. Centered around realistic simulation, with unreal/stylized effects that can be toggled on and off.
-- Simplicity. Prioritizes a simple, highly maintainable, and easily modifiable design and implementation over raw speed.
+- Reality and direction. Centered around realistic simulation, with surreal visual effects that can be toggled on and off.
+- Simplicity. Prioritizes a clean, easily modifiable design and implementation that sustains development over raw speed.
 - Breaking changes. Frequent breaking changes. It's an everyday occurrence for a data file that worked yesterday to stop working today.
-- Experimental. Suddenly adding or removing bizarre features happens all the time.
-- Personal use. UX is changed on a whim for my own use cases. Any other UX is out of scope.
-- Zero dependencies. No core library dependencies (see the Technology section below).
+- Experimental. Suddenly adding or removing eccentric features is a daily occurrence.
+- Personal use. The UX is changed on a whim within the scope of personal use. Any other UX is out of scope.
+- Zero dependencies. No external library dependencies for the core (see the Technology section below).
 
 ## Out of Scope
-- Exhaustiveness. Covering every single gem, kaleidoscope, demoscene production, graphics programming technique, or implementation in every programming language.
-- Speed. Complex designs aimed at dynamically lowering rendering quality to maintain 60fps on slow GPUs.
-- Feature completeness. Packing the editor with every possible feature required for gem rendering.
+- Comprehensiveness. Covering all gems, all kaleidoscopes, all megademos, all graphics programming techniques, or implementations in all programming languages.
+- Speed. Complex designs that dynamically reduce rendering quality to consistently achieve 60 fps on low-end GPUs.
+- Feature completeness. Equipping the editor with every single feature required for gem rendering.
 
 ## Assets
-- Photos of the VIP room and other assets are processed versions of CC0 assets from Poly Haven (see ADR 0025 for details).
+- Photos of VIP rooms and other locations are processed CC0 assets from Poly Haven (see ADR 0025 for details).
 
 ## Arc trip
-- Created based on a CC0 shader work (see `packages/arc-trip/REFERENCES.md` for details).
+- Created based on CC0 shader artwork (see `packages/arc-trip/REFERENCES.md` for details).
 
 ## Technology
-- WebGL2. Shaders are written in GLSL ES 3.00. No external JS libraries used.
-- JavaScript (ES2023). Uses ES modules that run directly without requiring a build step.
+- WebGL2. Shaders use GLSL ES 3.00. No external JS libraries are used.
+- JavaScript (ES2023). ES modules that run directly without requiring a build step.
 - CLI requires Node.js 26 or higher and Playwright.
 
 ## License
