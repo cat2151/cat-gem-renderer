@@ -7,7 +7,7 @@ const TILT = { en: 'Tilt', ja: '傾き' }, YAW = { en: 'Yaw', ja: '左右の向�
 
 /** The texts outside the controls. index.html names them in `data-text`, `data-title` and `data-aria`. */
 export const TEXTS = Object.freeze({
-  canvas: { en: 'Gem preview. Drag to rotate, pinch with two fingers to zoom', ja: '宝石のプレビュー。ドラッグで回転、2本指で拡大・縮小' },
+  canvas: { en: 'Gem preview. Drag to rotate, pinch with two fingers or turn the wheel to zoom', ja: '宝石のプレビュー。ドラッグで回転、2本指かホイールで拡大・縮小' },
   pause: { en: '❚❚ Pause', ja: '❚❚ 止める' },
   play: { en: '▶ Play', ja: '▶ 動かす' },
   reset: RESET,
@@ -23,7 +23,7 @@ export const TEXTS = Object.freeze({
   frame: { en: 'Frame', ja: 'コマ' },
   render: { en: 'Render', ja: '描画' },
   passes: { en: 'Passes', ja: '重ね描き' },
-  drag: { en: 'Drag to rotate, pinch to zoom', ja: 'ドラッグで回す・2本指で拡大' },
+  drag: { en: 'Drag to rotate, pinch or scroll to zoom', ja: 'ドラッグで回す・2本指かホイールで拡大' },
 
   gems: { en: 'Gem', ja: '宝石' },
   random: { en: 'Random', ja: 'ランダム' },

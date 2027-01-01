@@ -185,8 +185,8 @@ vec3 cie(float l){
 }
 // Wavelength s of uNS sits at offset u in the s-th of uNS equal bands of 410-690 nm (stratified). u is uU plus
 // j/uSub², where j numbers this fragment within its uSub × uSub block, so the block covers uSub² offsets. The block
-// is the supersample block that fin averages, or 2 × 2 output pixels in a drawToCanvas without supersampling (a fine
-// dither of hues that the eye averages).
+// is the supersample block that fin averages, or 2 × 2 output pixels in a drawToCanvas without supersampling: on a
+// screen whose pixels can be seen, a dither of hues that looks like an interlaced picture until comp evens it out.
 float waveOffset(){ivec2 q=ivec2(gl_FragCoord.xy)%uSub;return fract(uU+float(q.y*uSub+q.x)/float(uSub*uSub));}
 float wavelength(int s,float u){return 410.+(float(s)+u)*280./float(uNS);}
 // The environment, blurred by lod where it has mipmaps (see blurable() in the renderer).
@@ -805,14 +805,20 @@ void main(){
  o/=float(uN);
 }`,
 comp: HEAD + CURVE + `
-uniform sampler2D uHdr,uBloom,uStar,uLinger;uniform float uExp,uBI,uSI,uSat;uniform int uTone,uBg;uniform vec3 uBgC;uniform sampler2D uPlace;
+uniform sampler2D uHdr,uBloom,uStar,uLinger;uniform float uExp,uBI,uSI,uSat;uniform int uTone,uBg,uEven;uniform vec3 uBgC;uniform sampler2D uPlace;
 ${ACES}
 vec3 shown(vec3 x){
  x=bleed(x)*uExp;vec3 f=uTone==0?aces(x):uTone==1?reinhard(x):clamp(x,0.,1.);
  return clamp(mix(vec3(dot(f,vec3(.2126,.7152,.0722))),f,uSat),0.,1.);
 }
+// Weights 1 2 1 along each side take out what alternates from pixel to pixel, and nothing else as completely.
+vec4 evened(){
+ ivec2 q=ivec2(gl_FragCoord.xy),e=textureSize(uHdr,0)-1;vec4 c=vec4(0);
+ for(int y=-1;y<2;y++)for(int x=-1;x<2;x++)c+=texelFetch(uHdr,clamp(q+ivec2(x,y),ivec2(0),e),0)*float((2-abs(x))*(2-abs(y)));
+ return c/16.;
+}
 void main(){
- vec4 g=texture(uHdr,vUv);float m=g.a;
+ vec4 g=uEven==1?evened():texture(uHdr,vUv);float m=g.a;
  vec3 glow=dec(texture(uBloom,vUv).rgb)*uBI+dec(texture(uStar,vUv).rgb)*uSI;
  glow+=dec(texture(uLinger,vUv).rgb);
  // the gem's share of the pixel and the bare share beside it are toned apart, then mixed by coverage

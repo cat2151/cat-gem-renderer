@@ -421,7 +421,7 @@ function tick(now) {
   else if ((dirty || (still && more)) && cv.width > 8) {
     const pass = dirty ? 0 : passes, start = performance.now(), n = Math.min(add, MAX_PASSES - pass);
     dirty = false;
-    try { passes = view.drawToCanvas(P, { frame: fIdx, pass, add: n, trail: !still && !turning && P.anim === 'twinkle' }); glv.readPixels(0, 0, 1, 1, glv.RGBA, glv.UNSIGNED_BYTE, px1); } // the read waits for the GPU, so the time is the real one
+    try { passes = view.drawToCanvas(P, { frame: fIdx, pass, add: n, even: true, trail: !still && !turning && P.anim === 'twinkle' }); glv.readPixels(0, 0, 1, 1, glv.RGBA, glv.UNSIGNED_BYTE, px1); } // the read waits for the GPU, so the time is the real one
     catch (e) { passes = 0; wait.end(); fail(String(e.stack || e)); }
     wait.end();
     more = passes === pass + n && passes < MAX_PASSES;
@@ -456,6 +456,15 @@ const endDrag = e => {
   fingers.delete(e.pointerId); showView();
   if (!fingers.size) changed();
 };
+// The wheel anywhere beside the panel, as the picture does not fill a wide window. With Ctrl it stays the browser's own zoom.
+cv.parentElement.addEventListener('wheel', e => {
+  if (e.ctrlKey || !e.deltaY) return;
+  e.preventDefault(); forget();
+  const px = e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : 33);   // three lines are a notch, which is 100 px
+  // rounded finer than a step of the slider, or the small steps of a trackpad would be lost
+  P.pad = Number(Math.max(PAD.min, Math.min(PAD.max, (1 + P.pad) * Math.exp(px / 1000) - 1)).toFixed(3));
+  showView(); changed();
+}, { passive: false });
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 
 /* files */

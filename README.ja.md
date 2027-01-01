@@ -32,8 +32,8 @@
 ## アセット
 - 貴賓室などの写真は、Poly Haven のCC0のアセットを加工して利用（詳細はADR 0025を参照）
 
-## 円弧の空間（arc-trip）
-- 円弧の空間は、CC0のシェーダー作品をもとに作成（詳細は packages/arc-trip/REFERENCES.md を参照）
+## 円弧の空間
+- CC0のシェーダー作品をもとに作成（詳細は packages/arc-trip/REFERENCES.md を参照）
 
 ## 技術
 - WebGL2。シェーダーは GLSL ES 3.00。外部のJSライブラリは不使用

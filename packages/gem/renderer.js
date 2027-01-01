@@ -296,8 +296,9 @@ function rendererOn({ gl, floatOK, vao, program, dark, uploadEnv, sharedEnv, sha
   // k = passes already averaged in accTgt (0 = start over), add = passes this call adds to them
   // trail = show the mean of the last TRAIL passes instead of all
   // sub = side of the pixel block (of the size·ss target) whose fragments take different wavelength offsets
+  // even = take out the dither of such a block, until the passes have done so
   /** @param {Params} p */
-  function renderPasses(p, size, ss, out, t, dt, k, add, sub = ss, trail = false) {
+  function renderPasses(p, size, ss, out, t, dt, k, add, sub = ss, trail = false, even = false) {
     prepare(p);
     gl.bindVertexArray(vao);
     const IN = size * ss, frames = Math.round(1 / dt), fp = p.env === 'custom' && !custom ? { ...p, env: 'studio' } : p;
@@ -417,7 +418,9 @@ function rendererOn({ gl, floatOK, vao, program, dark, uploadEnv, sharedEnv, sha
     const around = place ? drawPlace().tex : dark, comp = tgt('comp', IN, IN, HF);
     draw('comp', comp, {
       uHdr: hdr.tex, uBloom: glow.bloom, uStar: glow.star, uLinger: left ? left.tex : dark, uExp: p.exp, uBI: p.bloomI, uSI: p.starI, uSat: p.sat,
-      uTone: { aces: 0, reinhard: 1, clamp: 2 }[p.tone] ?? 0, uBg: place ? 3 : { transparent: 0, color: 1, env: 2 }[p.bg] ?? 0, uBgC: hex2lin(p.bgCol), uPlace: around
+      uTone: { aces: 0, reinhard: 1, clamp: 2 }[p.tone] ?? 0, uBg: place ? 3 : { transparent: 0, color: 1, env: 2 }[p.bg] ?? 0, uBgC: hex2lin(p.bgCol), uPlace: around,
+      // the first four passes give every pixel the four offsets of a block
+      uEven: even && sp.n > 1 && k + add < 4 ? 1 : 0
     });
     draw('fin', out, { uComp: comp.tex, uSS: ss, uPre: out ? 0 : 1 });
   }
@@ -447,14 +450,15 @@ function rendererOn({ gl, floatOK, vao, program, dark, uploadEnv, sharedEnv, sha
     for (let i = 1; i <= L; i++) { const s = dn[i - 1], w = Math.max(1, s.w >> 1), d = tgt('d' + i, w, w, HF); draw('down', d, { uSrc: s.tex, uH: [p.bloomR / s.w, p.bloomR / s.h] }); dn.push(d); }
     let cur = dn[L];
     for (let i = L - 1; i >= 0; i--) { const u = tgt('u' + i, dn[i].w, dn[i].h, HF); draw('up', u, { uSrc: cur.tex, uAdd: dn[i].tex, uH: [p.bloomR * 0.5 / cur.w, p.bloomR * 0.5 / cur.h], uKeep: 1 - p.bloomF }); cur = u; }
-    // star: three streak passes per ray direction, summed
+    // star: three streak passes per ray direction, summed; and finer ones before them in a large picture, where the first
+    // of the three takes its samples more than a pixel apart and would make a dotted line of a small light
     let acc = tgt('sa', H2, H2, HF), acc2 = tgt('sb', H2, H2, HF);
     gl.bindFramebuffer(gl.FRAMEBUFFER, acc.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     if (p.starI > 0) {
-      const sc = H2 / 256;
+      const sc = H2 / 256, first = -Math.max(0, Math.ceil(Math.log2(sc) / 2));
       for (let k = 0; k < p.starN; k++) {
         const { gain, turn } = flutter(p.shimmer, k, t, frames), a = (p.starA + k * 360 / p.starN + turn) * D2R; let src = br;
-        for (let q = 0; q < 3; q++) {
+        for (let q = first; q < 3; q++) {
           const d = tgt('s' + (q & 1), H2, H2, HF);
           draw('streak', d, { uSrc: src.tex, uTx: [1 / H2, 1 / H2], uDir: [Math.cos(a), Math.sin(a)], uStep: Math.pow(4, q) * sc, uAtt: Math.pow(p.starL, 1 / Math.max(sc, 0.25)), uRain: p.rain, uLast: q === 2 ? 1 : 0 });
           src = d;
@@ -507,8 +511,10 @@ function rendererOn({ gl, floatOK, vao, program, dark, uploadEnv, sharedEnv, sha
      * Without supersampling each 2 × 2 pixel block shows four wavelength offsets, so even one pass shows the colours
      * between the spec bands as a fine dither instead of separate stripes; render() keeps one offset per pixel at
      * supersample 1, as an exported frame should not carry that dither.
+     * `even` takes the dither out of a picture of fewer than four passes, which makes it a little softer. It is for a
+     * canvas shown pixel for pixel; whoever scales the picture down averages the dither anyway.
      * @param {SomeParams} params
-     * @param {{supersample?:number, frame?:number, frames?:number, time?:number, pass?:number, add?:number, trail?:boolean}} [opts]
+     * @param {{supersample?:number, frame?:number, frames?:number, time?:number, pass?:number, add?:number, trail?:boolean, even?:boolean}} [opts]
      * @returns {number} how many passes the canvas now shows the average of
      */
     drawToCanvas(params, opts = {}) {
@@ -518,7 +524,7 @@ function rendererOn({ gl, floatOK, vao, program, dark, uploadEnv, sharedEnv, sha
       const key = JSON.stringify([p, S, ss, trail ? 'trail' : t, dt, customId]);
       const k = floatOK && key === accKey && (trail || (opts.pass | 0) === accN) ? accN : 0;
       const add = Math.max(1, opts.add | 0);
-      renderPasses(p, S, ss, null, t, dt, k, add, ss === 1 ? 2 : ss, trail);
+      renderPasses(p, S, ss, null, t, dt, k, add, ss === 1 ? 2 : ss, trail, ss === 1 && !!opts.even);
       accKey = key; accN = k + add;
       return accN;
     },

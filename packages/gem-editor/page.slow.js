@@ -196,7 +196,7 @@ test('Silk goes into the params JSON, and a material chip resets it', async t =>
   assert.equal(await silk(), 0);
 });
 
-test('a paused preview adds passes up to the limit, with smoother edges and fire, and starts over when a slider moves', async t => {
+test('a paused preview adds passes up to the limit, comes nearer to the finished picture, and starts over when a slider moves', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 900, height: 400 } });
   const errors = [];
@@ -223,7 +223,7 @@ test('a paused preview adds passes up to the limit, with smoother edges and fire
     const P = JSON.parse(document.getElementById('json').value), cv = document.getElementById('cv');
     const frame = +document.getElementById('fno').textContent.split('/')[0] - 1;
     const c = document.createElement('canvas'); c.width = c.height = cv.width;
-    const r = createRenderer(c); r.drawToCanvas(P, { frame, add }); const single = c.toDataURL('image/png');
+    const r = createRenderer(c); r.drawToCanvas(P, { frame, add, even: true }); const single = c.toDataURL('image/png');
     const img = r.render({ ...P, spec: 8 }, { size: cv.width, supersample: 4, passes: 1, frame }); r.dispose();
     return { single, truth: { width: img.width, height: img.height, data: Array.from(img.data) } };
   }, add);
@@ -232,7 +232,7 @@ test('a paused preview adds passes up to the limit, with smoother edges and fire
   await set('c-disp', 0.16);
   await set('c-spec', 3);
   await passesStayHidden(); // playing (twinkle)
-  // Stopped in the middle of the loop: near its ends the smoother picture has as much detail as the rough one.
+  // Stopped in the middle of the loop, where the picture has the most detail.
   await page.waitForFunction(() => {
     const frame = parseInt(document.getElementById('fno').textContent);
     if (frame < 40 || frame > 80) return false;
@@ -241,10 +241,8 @@ test('a paused preview adds passes up to the limit, with smoother edges and fire
   });
   await page.waitForFunction(() => parseInt(document.getElementById('pass').textContent) >= 32, null, { timeout: 180000 });
   const full = png((await afterTick()).url), ref = await reference(), truth = { ...ref.truth, data: Uint8Array.from(ref.truth.data) }, single = png(ref.single);
-  const s1 = stats(single, { x: 0, y: 0, w: single.width, h: single.height }), s32 = stats(full, { x: 0, y: 0, w: full.width, h: full.height });
   const d1 = compare(single, truth).mean, d32 = compare(full, truth).mean;
-  t.diagnostic(`rough 1 pass ${s1.rough.toFixed(3)} -> 32+ passes ${s32.rough.toFixed(3)}; vs truth ${d1.toFixed(3)} -> ${d32.toFixed(3)}`);
-  assert.ok(s32.rough < s1.rough, 'rough goes down');
+  t.diagnostic(`vs truth: 1 pass ${d1.toFixed(3)} -> 32+ passes ${d32.toFixed(3)}`);
   assert.ok(d32 < d1, 'closer to the truth');
 
   const moved = await afterTick(['c-disp', 0.2]);
@@ -469,6 +467,23 @@ test('two fingers on the picture bring the gem nearer and take it back, as far a
   assert.deepEqual(await way(), ['cabinet'], 'nor does the slider');
   await page.click('[data-w="cabinet"]');
   assert.deepEqual(await now(), [pad, yaw, tilt], 'the way to show it brings its own distance and angle back');
+});
+
+test('the mouse wheel brings the gem nearer and takes it back, as far as Padding goes, and does not scroll the panel', async t => {
+  if (skip) return t.skip('Playwright Chromium is not installed');
+  const page = await open(t, { viewport: { width: 1280, height: 720 } });
+  const pad = async () => (await params(page)).pad, wheel = async dy => { const was = await pad(); await page.mouse.wheel(0, dy); await page.waitForFunction(w => JSON.parse(document.getElementById('json').value).pad !== w, was); return pad(); };
+  await page.mouse.move(420, 360);
+  const first = await pad(), near = await wheel(-100);
+  assert.ok(Math.abs((1 + first) / (1 + near) - Math.exp(0.1)) < 0.002, `up makes it larger: ${first} -> ${near}`);
+  assert.ok(Math.abs(await wheel(100) - first) < 0.002, 'down takes it back');
+  assert.equal(await wheel(-5000), -0.25);
+  assert.equal(await page.inputValue('#c-pad'), '-0.25', 'the slider follows');
+  assert.equal(await wheel(5000), 1.5);
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  await page.mouse.move(1100, 500); await page.mouse.wheel(0, 300);
+  await page.waitForFunction(() => scrollY > 0);
+  assert.equal(await pad(), 1.5, 'over the panel it scrolls');
 });
 
 test('loading params keeps their view and names their gem', async t => {
@@ -734,7 +749,7 @@ test('settings remembered with a cut that is not offered are drawn as they are, 
     const drawn = await page.evaluate(async ({ P, add, frame }) => {
       const { createRenderer, normalizeParams } = await import('../gem/gem-renderer.js');
       const c = document.createElement('canvas'); c.width = c.height = document.getElementById('cv').width;
-      const r = createRenderer(c), out = ['shard', 'brilliant'].map(cut => { r.drawToCanvas(normalizeParams({ ...P, cut }), { frame, add }); return c.toDataURL('image/png'); });
+      const r = createRenderer(c), out = ['shard', 'brilliant'].map(cut => { r.drawToCanvas(normalizeParams({ ...P, cut }), { frame, add, even: true }); return c.toDataURL('image/png'); });
       r.dispose(); return out;
     }, { P: { ...GLASS, anim: 'none' }, add: shot.add, frame: shot.frame });
     const png = url => readPNG(Buffer.from(url.split(',')[1], 'base64')), img = png(shot.url), [shard, brilliant] = drawn.map(u => compare(img, png(u)).max);

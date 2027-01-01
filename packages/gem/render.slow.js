@@ -744,6 +744,43 @@ test('an afterglow adds what was bright in the frames before, and nothing where 
   assert.equal(shown(await render(plain, { ...opts, frames: 1, frame: 0 }), await render({ ...plain, linger: 5 }, { ...opts, frames: 1, frame: 0 })).most, 0, 'a single frame has none before it');
 });
 
+test('the rays of the star are lines without dots in a large picture too', async t => {
+  if (skip) return t.skip('Playwright Chromium is not installed');
+  const P = { bg: 'color', bgCol: '#000000', bloomI: 0, starI: 0, linger: 0, shimmer: 0, rain: 0, anim: 'spin', frames: 480 }, size = 1296, opts = { size, supersample: 1, passes: 1, frame: 133 };
+  const [gem, lit] = [(await render(P, opts)).data, (await render({ ...P, starI: 2 }, opts)).data];
+  // beside the gem there is nothing but rays; they go at 45°, and a dot is as far from the next as the samples were: 2.5 pixels of half the size
+  let dots = 0, light = 0;
+  for (let y = 4; y < size - 4; y++) for (let x = 4; x < size - 4; x++) {
+    const at = (dx, dy) => ((y + dy) * size + x + dx) * 4, near = [[0, 0], [2, 2], [-2, -2], [2, -2], [-2, 2]].map(d => at(...d));
+    if (near.some(i => gem[i] || gem[i + 1] || gem[i + 2])) continue;
+    const [c, a, b, d, e] = near.map(i => lit[i] + lit[i + 1] + lit[i + 2]);
+    dots += Math.min(Math.abs(c - (a + b) / 2), Math.abs(c - (d + e) / 2)); light += c;
+  }
+  t.diagnostic(`dots ${(dots / light).toFixed(4)} of the light`);
+  assert.ok(light > 0);
+  assert.ok(dots / light < 0.025);
+});
+
+test('with `even` a pass shows no stripes or dots from pixel to pixel, comes nearer to the finished picture, and four passes are left alone', async t => {
+  if (skip) return t.skip('Playwright Chromium is not installed');
+  const out = await page.evaluate(async () => {
+    const G = await import('/packages/gem/gem-renderer.js'), c = document.createElement('canvas'), size = c.width = c.height = 512, r = G.createRenderer(c), gl = c.getContext('webgl2');
+    const P = G.normalizeParams({ bg: 'color', anim: 'spin', frames: 480, linger: 0 });
+    const shot = opts => { r.drawToCanvas(P, { frame: 133, ...opts }); const px = new Uint8Array(size * size * 4); gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    const done = shot({ add: 64 }), off = a => { let s = 0; for (let i = 0; i < a.length; i++) s += (a[i] - done[i]) ** 2; return Math.sqrt(s / a.length); };
+    // how far a row lies from the mean of the two beside it
+    const stripes = a => { let s = 0; for (let i = size * 4; i < a.length - size * 4; i++) s += Math.abs(a[i] - (a[i - size * 4] + a[i + size * 4]) / 2); return s / a.length; };
+    const [raw, even] = [false, true].map(even => shot({ even })), [four, fourEven] = [false, true].map(even => shot({ add: 4, even }));
+    r.dispose();
+    return { stripes: [raw, even, done].map(stripes), off: [raw, even].map(off), same: four.every((v, i) => v === fourEven[i]) };
+  });
+  t.diagnostic(JSON.stringify(out));
+  assert.ok(out.stripes[0] > 1.5 * out.stripes[2], 'the dither is there without it');
+  assert.ok(out.stripes[1] < out.stripes[2], 'no more stripes than the finished picture has');
+  assert.ok(out.off[1] < 0.85 * out.off[0]);
+  assert.ok(out.same);
+});
+
 test('a frame that drawToCanvas draws after others has the afterglow of the frame drawn alone, and traces fewer of the frames before', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
   const r = await page.evaluate(async () => {
