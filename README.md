@@ -32,7 +32,7 @@ Ray-tracing gems in your browser. Ray-tracing kaleidoscopes, too. Ray-tracing go
 ## Assets
 - Photos of the VIP room and other assets are processed versions of CC0 assets from Poly Haven (see ADR 0025 for details).
 
-## Arc Space
+## Arc trip
 - Created based on a CC0 shader work (see `packages/arc-trip/REFERENCES.md` for details).
 
 ## Technology

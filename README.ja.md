@@ -32,7 +32,7 @@
 ## アセット
 - 貴賓室などの写真は、Poly Haven のCC0のアセットを加工して利用（詳細はADR 0025を参照）
 
-## 円弧の空間
+## Arc trip
 - CC0のシェーダー作品をもとに作成（詳細は packages/arc-trip/REFERENCES.md を参照）
 
 ## 技術
