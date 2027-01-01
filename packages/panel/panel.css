@@ -1,0 +1,26 @@
+/* The pages with a panel of knobs over a picture. */
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#ddd;font:13px system-ui,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:manipulation}
+#panel{position:fixed;top:10px;left:10px;max-height:calc(100dvh - 20px);box-sizing:border-box;overflow:hidden auto;width:min-content;padding:10px 14px;background:rgba(20,17,28,.8);border-radius:10px}
+#panel.away{visibility:hidden}
+#panel h2{margin:12px 0 4px;font-size:12px;color:#999}
+/* as wide as a row of knobs, so the panel keeps its width when all are folded */
+#panel details{min-width:calc(15em + 146px)}
+#panel summary{margin-top:6px;padding:3px 0;cursor:pointer;color:#999}
+#panel summary h2{display:inline;margin:0}
+#panel p{margin:12px 0 0;color:#999}
+#panel label{position:relative;display:grid;grid-template-columns:11.5em 130px 3.5em;gap:8px;align-items:center}
+#panel [hidden]{display:none}
+/* in the panel's margin, so a row stays as it is when its mark comes or goes */
+#panel i{position:absolute;left:-13px;font:11px system-ui,sans-serif;color:#ffd27a}
+#panel input[type=checkbox]{appearance:none;width:34px;height:18px;margin:2px 0;border-radius:9px;background:radial-gradient(circle at 9px 50%,#999 6px,transparent 7px) #2a2536;box-shadow:inset 0 0 0 1px #453d58;cursor:pointer}
+#panel input[type=checkbox]:checked{background:radial-gradient(circle at 25px 50%,#14111c 6px,transparent 7px) #dcd3f0}
+#panel output{color:#999;text-align:right}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+/* at the right end of the last row, as in the gem editor */
+#language{margin-left:auto}
+#panel .row+label{margin-top:6px}
+button{font:inherit;color:inherit;padding:4px 10px;background:#2a2536;border:1px solid #453d58;border-radius:7px;cursor:pointer}
+button[aria-pressed=true]{background:#dcd3f0;border-color:#dcd3f0;color:#14111c}
+@media(pointer:coarse){#panel button{padding:9px 12px}#panel label{min-height:34px}#panel summary{padding:9px 0}}
+.err{display:none;position:fixed;top:0;left:0;margin:12px;padding:16px;white-space:pre-wrap;background:#1a0f14;color:#ffb3c6;border-radius:14px}

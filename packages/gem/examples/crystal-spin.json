@@ -1,0 +1,5 @@
+{
+ "cut": "crystal", "sides": 6, "len": 1.7, "term": 50, "dbl": true,
+ "ior": 1.544, "disp": 0.013, "color": "#c86cff", "dens": 1.36,
+ "env": "rings", "starN": 8, "starA": 22.5, "anim": "spin", "amount": 60, "frames": 12, "tilt": 20
+}

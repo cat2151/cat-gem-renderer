@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-en="Cat Gem Renderer — Pages">Cat Gem Renderer — ページ一覧</title>
+<style>
+:root{color-scheme:dark}
+/* All tiles fit the window without scrolling, unless it is too low for them. */
+body{margin:0;background:#0d0b13;color:#efeaf6;font:16px/1.4 system-ui,sans-serif}
+nav{position:relative;box-sizing:border-box;min-height:100dvh;padding:12px;display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(130px,1fr)}
+/* The four with gems come first, then the four without, in the same order: across, each kind is a row; upright, a column. So a page and its counterpart are always side by side. */
+@media(orientation:portrait){nav{grid:repeat(4,minmax(130px,1fr))/auto-flow minmax(0,1fr)}}
+a{position:relative;display:flex;align-items:end;overflow:hidden;background:#16131e;border:1px solid #2a2535;border-radius:12px;color:#fff;font-weight:700;text-decoration:none}
+a:hover{border-color:#8fe8ff}
+/* The names are there at once, and each picture fades in when it has come. */
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}
+img.here{opacity:1}
+/* the gem lies in the upper part of its picture */
+[href*=gem-editor] img{object-position:50% 20%}
+/* The button takes 30px of each tile it lies on. A name that does not fit beside it goes on in a new line, between its words only. */
+span{position:relative;box-sizing:border-box;width:100%;text-align:center;padding:28px 30px 10px;word-break:keep-all;background:linear-gradient(#0000,#000c 60%);text-shadow:0 1px 3px #000}
+@media(prefers-reduced-motion:reduce){img{transition:none}}
+/* Where four tiles meet, both upright and across, so with the names in the middle of the tiles it hides none. */
+button{position:absolute;left:50%;top:50%;width:72px;height:72px;transform:translate(-50%,-50%);border:3px solid #0d0b13;border-radius:50%;background:#8fe8ff;color:#0b0a10;padding:0;font:700 14px/1 system-ui,sans-serif;cursor:pointer}
+button:hover{background:#c4f3ff}
+button:focus-visible,a:focus-visible{outline:2px solid #8fe8ff;outline-offset:2px}
+</style>
+</head>
+<body>
+<nav>
+<a href="../gem-editor/" title="宝石の見た目を調整して、画像を保存する" data-title-en="Tune the look of a gem and save pictures of it"><img src="previews/gem-editor.webp" alt="" decoding="async" onload="this.className='here'"><span data-en="Gem editor">宝石エディタ</span></a>
+<a href="../kaleidoscope/?start=gems" title="色とりどりの宝石が、筒の中で崩れて模様が変わる" data-title-en="Colourful gems tumble in the tube, and the pattern changes"><img src="previews/kaleidoscope-gems.webp" alt="" decoding="async" onload="this.className='here'"><span data-en="Kaleidoscope: gems">万華鏡 宝石</span></a>
+<a href="../kaleidoscope/?start=gemsOil" title="宝石が、オイルの中をゆっくり流れる" data-title-en="Gems stream slowly through oil"><img src="previews/kaleidoscope-gems-oil.webp" alt="" decoding="async" onload="this.className='here'"><span data-en="Kaleidoscope: gems in oil">万華鏡 宝石（オイルワンド）</span></a>
+<a href="../kaleidoscope-3d-gems/" title="宝石をはめた黒い透かし彫りの壁と、ガラスの球をくぐって進む" data-title-en="Fly through black openwork walls set with gems, and through balls of glass"><img src="previews/kaleidoscope-3d-gems.webp" alt="" decoding="async" onload="this.className='here'"><span data-en="3D kaleidoscope: gems">3次元万華鏡 宝石</span></a>
+<a href="../arc-trip/" title="円弧の模様の壁が続く道を、どこまでも進む" data-title-en="Fly on and on along a road between walls patterned with arcs"><img src="previews/arc-trip.webp" alt="" decoding="async" onload="this.className='here'"><span data-en="Arc trip">円弧の空間</span></a>
+<a href="../kaleidoscope/?start=retro" title="色セロハン・小粒・細い棒・ガラス片の、昔ながらの万華鏡" data-title-en="An old-fashioned kaleidoscope of cellophane, beads, thin rods and shards of glass"><img src="previews/kaleidoscope-retro.webp" alt="" decoding="async" onload="this.className='here'"><span data-en="Kaleidoscope: cellophane">万華鏡 色セロハン</span></a>
+<a href="../kaleidoscope/?start=retroOil" title="色セロハンやビーズなどの具材が、オイルの中をゆっくり流れる" data-title-en="Cellophane, beads and other pieces stream slowly through oil"><img src="previews/kaleidoscope-retro-oil.webp" alt="" decoding="async" onload="this.className='here'"><span data-en="Kaleidoscope: cellophane in oil">万華鏡 色セロハン（オイルワンド）</span></a>
+<a href="../kaleidoscope-3d/" title="セロハンやガラス片の模様の壁を、次々にくぐって進む" data-title-en="Fly through one wall after another, patterned with cellophane and shards of glass"><img src="previews/kaleidoscope-3d.webp" alt="" decoding="async" onload="this.className='here'"><span data-en="3D kaleidoscope">3次元万華鏡</span></a>
+<button title="どれか1つを、ランダムに開く" data-title-en="Open any one of them at random" data-en="Random">ランダム</button>
+</nav>
+<script type="module">
+import { draw } from '../bag/bag.js';
+import { readLanguage } from '../language/language.js';
+// No page comes again before all the others have; `shown` is the one opened last. Each page is asked for something
+// random too: the editor for a gem, a kaleidoscope for the hues it begins with, a trip for the place.
+const anyPage = () => {
+  let kept = { bags: {}, shown: undefined };
+  try { Object.assign(kept, JSON.parse(localStorage.getItem('start') || 'null')); } catch (e) {}
+  const href = kept.shown = draw(kept.bags, 'pages', [...document.links].map(a => a.href), kept.shown, Math.random);
+  try { localStorage.setItem('start', JSON.stringify(kept)); } catch (e) {}
+  return `${href}${href.includes('?') ? '&' : '?'}random`;
+};
+document.querySelector('button').addEventListener('click', () => { location.href = anyPage(); });
+// In place of this page: otherwise Back would come here and be sent on again.
+if (new URLSearchParams(location.search).has('random')) location.replace(anyPage());
+// The elements hold the Japanese texts, and the English ones in their data attributes.
+const texts = [...document.querySelectorAll('[data-en]')].map(e => ({ e, key: 'textContent', ja: e.textContent, en: e.dataset.en }))
+  .concat([...document.querySelectorAll('[data-title-en]')].map(e => ({ e, key: 'title', ja: e.title, en: e.dataset.titleEn })));
+const write = () => {
+  const language = document.documentElement.lang = readLanguage();
+  for (const text of texts) text.e[text.key] = text[language];
+};
+write();
+// Back can bring this page as it was left, and the language may have been changed since.
+addEventListener('pageshow', e => { if (e.persisted) write(); });
+</script>
+</body>
+</html>

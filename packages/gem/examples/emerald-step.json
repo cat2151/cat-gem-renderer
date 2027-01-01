@@ -1,0 +1,5 @@
+{
+ "cut": "step", "sAspect": 1.45,
+ "ior": 1.577, "disp": 0.014, "color": "#22d07a", "dens": 1.53,
+ "env": "studio", "anim": "twinkle", "amount": 5, "frames": 24
+}

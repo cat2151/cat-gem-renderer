@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gem kaleidoscope</title>
+<link rel="stylesheet" href="../panel/panel.css">
+<style>
+/* at the panel's lower edge, over its padding, however far the knobs are scrolled */
+#panel #unreal{position:sticky;bottom:-10px;z-index:1;margin:10px -14px -10px;padding:8px 14px 10px;background:#14111c;color:#ffd27a}
+/* a knob reached with the Tab key stops above that line */
+#panel{scroll-padding-bottom:90px}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="panel" class="away"></div>
+<div class="err" id="err"></div>
+<script>
+// Browsers refuse ES modules from file:// URLs, so the module below never runs there; explain why instead of showing a blank page.
+if (location.protocol === 'file:') {
+  const e = document.getElementById('err');
+  e.style.display = 'block';
+  e.textContent = 'This page must be opened through a local HTTP server: browsers do not load ES modules from file:// pages.\n\n'
+    + 'From the repository root, run for example:\n  npx serve .\n'
+    + 'then open http://localhost:3000/packages/kaleidoscope/';
+}
+</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

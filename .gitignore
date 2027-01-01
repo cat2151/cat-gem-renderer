@@ -1,0 +1,16 @@
+node_modules/
+latest-render-preview/
+packages/reference/.venv/
+__pycache__/
+latest-calibration/
+.claude/
+_site/
+
+# 試作と、役目を終えた物
+_trash/
+
+# 作業中だけ置く文書
+HANDOFF-*.md
+CONSULT-*.md
+DISCUSSION-*.md
+commits.md

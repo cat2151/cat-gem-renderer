@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cat Gem Renderer</title>
+<meta name="claude:search" content="An editor for a modular gem renderer that ray-traces cut gemstones with refraction, dispersion fire, bloom and star glare. Tune cut, material, lighting, effects and a looping animation with sliders, then export the parameters as JSON and the frames as a numbered PNG sequence. Similar to a gem viewer with a frame exporter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d0b13;--panel:#16131e;--line:#2a2535;--ink:#efeaf6;--mute:#a49db3;--acc:#8fe8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Manrope",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{background:#231e2e;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:#4a4260}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#0b0a10;border-color:var(--acc);font-weight:700}button:disabled{opacity:.5}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 16px 10px}
+header a{color:var(--acc);font-size:15px}header a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#language{min-height:36px;padding:4px 12px;font-size:14px;margin-left:auto}
+</style>
+<header>
+  <a href="https://github.com/cat2151/cat-gem-renderer">cat2151/cat-gem-renderer</a>
+  <button id="language"></button>
+</header>
+
+<style>
+/* The picture alone fills the left side, or the upper half of an upright window, and all else scrolls beside it: the gem and the ways to show it first, the link to the repository last. */
+body{padding-left:calc(100vw - min(440px,50vw));display:flex;flex-direction:column;gap:12px}
+.app{display:contents}.picks,.stage,.panel{padding:0 16px}.stage{order:1}.panel{order:2}header{order:3}
+.view{position:fixed;z-index:2;inset:0 min(440px,50vw) 0 0;overflow:hidden;container-type:size}
+@media(orientation:portrait){body{padding:50dvh 0 0}.view{inset:0 0 50dvh;background:var(--bg)}}
+/* Of the square that is drawn only the middle is seen, so that the stone fills the view. */
+.view canvas{position:absolute;left:50%;top:50%;width:120cqmin;height:120cqmin;transform:translate(-50%,-47%);touch-action:none;cursor:grab;
+ background:repeating-conic-gradient(#1c1826 0 25%,#141119 0 50%) 0 0/24px 24px;mask-image:linear-gradient(to right,#0000,#000 12%,#000 88%,#0000)}
+/* The scale: --share of the side of the square that is drawn, at the right of what is seen of it, inside its faded edge. */
+.view .scale{position:absolute;right:calc(50% - min(50cqw - 16px,44cqmin));bottom:max(16px,4cqmin);width:calc(120cqmin*var(--share));height:6px;box-sizing:border-box;
+ border:solid #ffffffd9;border-width:0 1.5px 1.5px;filter:drop-shadow(0 0 2px #000a);pointer-events:none}
+.view .scale span{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);white-space:nowrap;font-size:12px;letter-spacing:.04em;color:#ffffffd9}
+.view .err{position:absolute;inset:0;display:none;padding:16px;font-size:13px;white-space:pre-wrap;overflow:auto;background:#1a0f14;color:#ffb3c6}
+/* room for one wrapped line, so the controls below do not move while a slider is dragged */
+.real{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;margin:8px 0 0;min-height:7.25em;align-content:start;font-size:13px;line-height:1.45}
+.real div{display:contents}
+.real dt{color:var(--mute)}.real dd{margin:0;overflow-wrap:anywhere}
+.bar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.bar label{display:flex;align-items:center;gap:6px;min-height:40px;cursor:pointer}
+.bar input{width:20px;height:20px;accent-color:var(--acc)}
+.bar b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+<main class="app">
+<section class="stage">
+  <div class="view"><canvas id="cv" data-aria="canvas"></canvas><div class="scale" id="scale" hidden><span></span></div><div class="err" id="err"></div></div>
+  <dl class="real" id="real"></dl>
+  <div class="bar">
+    <button id="play"></button>
+    <button id="reset" data-text="reset" data-title="resetTip"></button>
+    <label data-title="tourTip"><input type="checkbox" id="c-tour"><span data-text="tour"></span></label>
+    <span><span data-text="frame"></span> <b id="fno">1/16</b></span>
+    <span><span data-text="render"></span> <b id="ms">–</b></span>
+    <span id="passw" hidden><span data-text="passes"></span> <b id="pass"></b></span>
+    <span data-text="drag"></span>
+  </div>
+</section>
+
+<style>
+.panel{display:grid;gap:10px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+summary{cursor:pointer;padding:12px 16px;font-weight:700;font-size:16px;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"+";color:var(--mute)}details[open] summary::after{content:"−"}
+.body{padding:2px 16px 14px;display:grid;gap:4px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.6em;align-items:center;gap:8px;min-height:40px}
+.row span{font-size:14px;color:var(--mute)}
+.row:has(input[type=color]){grid-template-columns:12em minmax(0,1fr) 3.6em}
+/* room for the longest option */
+@media(max-width:640px){.row:has(select){grid-template-columns:7.5em minmax(0,1fr) 3.6em}}
+/* the mark lies under the label, out of the flow, so a row keeps its height when one comes or goes */
+.row{position:relative}
+.row small{position:absolute;left:0;bottom:0;font-size:11px;line-height:13px;white-space:nowrap;color:#ffd27a;pointer-events:none}
+.row.marked span{position:relative;top:-6px}
+.row output{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.row[hidden]{display:none}
+.row select,.row input[type=color],.row input[type=text],.row input[type=file]{grid-column:2/4;min-height:38px;background:#1f1a29;border:1px solid var(--line);border-radius:8px;padding:4px 8px;width:100%}
+.row input[type=color]{padding:2px}
+.row.chk{grid-template-columns:auto 1fr}
+.row.chk input{width:22px;height:22px;accent-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px}
+.chips button{min-height:34px;padding:3px 10px;font-size:13px;display:flex;align-items:center;gap:6px}
+.chips i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid #fff4}
+.chips [aria-pressed=true]{border-color:var(--acc);background:#1d3440}
+.chips small{color:#ffd27a}.chips small:empty{display:none}
+h2{font-size:14px;margin:6px 0 2px;color:var(--mute)}
+.head{display:flex;align-items:center;gap:8px;margin:4px 0}.head h2{flex:1;margin:0}
+#shows button{min-height:42px;padding:6px 14px;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+progress{width:100%;height:10px;accent-color:var(--acc)}
+#msg{font-size:13px;color:var(--acc);min-height:1.4em}
+textarea{width:100%;min-height:120px;background:#1f1a29;border:1px solid var(--line);border-radius:8px;color:var(--ink);font:12px/1.4 ui-monospace,Menlo,monospace;padding:8px}
+</style>
+<section class="picks">
+  <div class="head"><h2 data-text="gems"></h2><button id="random" data-text="random" data-title="randomTip"></button></div><div class="chips" id="mats"></div>
+  <h2 id="showsTitle"></h2><div class="chips" id="shows"></div>
+</section>
+<section class="panel">
+  <div class="head"><h2 data-text="details"></h2><button id="back" data-text="back" data-title="backTip" disabled></button><button id="randomDetails" data-text="randomDetails" data-title="randomDetailsTip"></button></div>
+  <label class="row" id="randomAmountRow" data-title="randomAmountTip" hidden><span data-text="randomAmount"></span><input type="range" id="randomAmount" min="0" max="100" step="1" value="100"><output id="randomAmountOut"></output></label>
+  <details open id="g-mat"><summary data-text="material"></summary><div class="body"><div class="acts"><button id="gemReset"></button></div></div></details>
+  <details open id="g-shape"><summary data-text="shape"></summary><div class="body"></div></details>
+  <details open id="g-light"><summary data-text="lighting"></summary><div class="body"></div></details>
+  <details open id="g-anim"><summary data-text="animation"></summary><div class="body"></div></details>
+  <details id="g-cam"><summary data-text="camera"></summary><div class="body"></div></details>
+  <details id="g-fx"><summary data-text="effects"></summary><div class="body"></div></details>
+  <details open id="g-out"><summary data-text="export"></summary><div class="body">
+    <div class="acts"><button class="pri" id="exportZip" data-text="exportZip" data-title="exportZipTip"></button><button id="still" data-text="still" data-title="stillTip"></button></div>
+    <progress id="prog" value="0" max="1" hidden></progress>
+    <div id="msg" role="status"></div>
+    <div class="acts"><button id="saveParams" data-text="saveParams"></button><button id="loadBtn" data-text="loadParams"></button><button id="copyParams" data-text="copyParams"></button><input type="file" id="loadParams" accept=".json,.png,application/json,image/png" hidden></div>
+    <details id="jsonBox" style="background:none;border:0"><summary style="padding:8px 0;font-size:14px" data-text="json"></summary><textarea id="json" readonly></textarea></details>
+  </div></details>
+</section>
+</main>
+
+<script>
+// Browsers refuse ES modules from file:// URLs, so the module below never runs there; explain why instead of showing a blank view.
+if (location.protocol === 'file:') {
+  const e = document.getElementById('err');
+  e.style.display = 'block';
+  e.textContent = 'This editor must be opened through a local HTTP server: browsers do not load ES modules from file:// pages.\n\n'
+    + 'From the repository root, run for example:\n  npx serve .\n'
+    + 'then open http://localhost:3000/packages/gem-editor/';
+}
+</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

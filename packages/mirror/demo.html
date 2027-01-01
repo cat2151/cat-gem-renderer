@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mirror demo</title>
+<style>
+body{margin:0;background:#111;color:#ddd;font:13px system-ui,sans-serif}
+main{display:flex;gap:16px;align-items:flex-start;padding:16px}
+figure{margin:0}
+figcaption{margin-top:6px;color:#999}
+#cell{width:160px;height:160px;background:#222}
+.err{display:none;margin:12px;padding:16px;white-space:pre-wrap;background:#1a0f14;color:#ffb3c6;border-radius:14px}
+</style>
+</head>
+<body>
+<div class="err" id="err"></div>
+<main>
+  <figure><canvas id="view" width="512" height="512"></canvas><figcaption id="cap"></figcaption></figure>
+  <figure><canvas id="cell" width="512" height="512"></canvas><figcaption>Object cell (tube cross-section)</figcaption></figure>
+</main>
+<script>
+// Browsers refuse ES modules from file:// URLs, so the module below never runs there; explain why instead of showing a blank page.
+if (location.protocol === 'file:') {
+  const e = document.getElementById('err');
+  e.style.display = 'block';
+  e.textContent = 'This page must be opened through a local HTTP server: browsers do not load ES modules from file:// pages.\n\n'
+    + 'From the repository root, run for example:\n  npx serve .\n'
+    + 'then open http://localhost:3000/packages/mirror/demo.html?mirrors=2&n=6&R=1';
+}
+</script>
+<script type="module">
+import { createMirror } from './mirror.js';
+{
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const mirrors = q.get('mirrors') === '3' ? 3 : 2;
+const n = Math.max(2, Math.min(12, Math.round(Number(q.get('n') ?? 6)) || 6));
+const R = Math.max(0, Math.min(1, Number(q.get('R') ?? 1)));
+const turn = Number(q.get('turn') ?? 0) || 0;                // degrees, counter-clockwise
+
+// Flat shapes in cell coordinates (tube radius 1, +y up), placed to straddle the 2-mirror wedge and the triangle's edges.
+const cell = $('cell'), S = cell.width, x2 = cell.getContext('2d');
+const X = x => (x + 1) / 2 * S, Y = y => (1 - y) / 2 * S, L = r => r / 2 * S;
+x2.save();
+x2.beginPath(); x2.arc(X(0), Y(0), L(1), 0, 2 * Math.PI); x2.clip();
+x2.fillStyle = '#c8c8c8'; x2.fillRect(0, 0, S, S);
+const disc = (x, y, r, c) => { x2.fillStyle = c; x2.beginPath(); x2.arc(X(x), Y(y), L(r), 0, 2 * Math.PI); x2.fill(); };
+const tri = (pts, c) => { x2.fillStyle = c; x2.beginPath(); pts.forEach(([x, y], i) => (i ? x2.lineTo : x2.moveTo).call(x2, X(x), Y(y))); x2.fill(); };
+disc(0.05, -0.4, 0.12, '#e0303a');
+disc(0.17, -0.68, 0.1, '#2f5fe0');
+tri([[-0.22, -0.62], [0.02, -0.9], [0.06, -0.58]], '#26a548');
+tri([[-0.05, -0.1], [0.12, -0.25], [-0.15, -0.3]], '#f0b020');
+disc(0.4, 0.2, 0.14, '#e8e030');
+tri([[-0.55, 0.05], [-0.2, 0.25], [-0.3, -0.15]], '#b030c8');
+disc(-0.5, -0.45, 0.09, '#20c0c0');
+x2.restore();
+
+const view = $('view');
+const gl = view.getContext('webgl2', { preserveDrawingBuffer: true, alpha: false, antialias: false });
+if (!gl) { const e = $('err'); e.style.display = 'block'; e.textContent = 'WebGL2 is not available in this browser.'; }
+else {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);              // the cell texture's v = 0 is the cell's bottom
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cell);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  createMirror(gl).draw(tex, { mirrors, n, R, angle: turn * Math.PI / 180, width: view.width, height: view.height });
+  $('cap').textContent = mirrors === 2 ? `2 mirrors, n = ${n} (${(180 / n).toFixed(1)}° wedge), R = ${R}` : `3 mirrors (triangle), R = ${R}`;
+  document.body.dataset.ready = '1';
+}
+}
+</script>
+</body>
+</html>

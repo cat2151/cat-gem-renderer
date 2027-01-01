@@ -1,0 +1,34 @@
+{
+  "name": "cat-gem-renderer",
+  "version": "0.2.0",
+  "description": "Ray-traced gems: params JSON in, PNG frames out.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=26"
+  },
+  "bin": {
+    "gem-render": "packages/gem-cli/gem-render.mjs"
+  },
+  "exports": {
+    ".": "./packages/gem/gem-renderer.js"
+  },
+  "files": [
+    "packages"
+  ],
+  "scripts": {
+    "start": "node packages/start/start.mjs",
+    "test": "node --test \"packages/**/*.test.js\" \"packages/**/*.slow.js\"",
+    "test:quick": "node --test \"packages/**/*.test.js\"",
+    "previews": "node packages/start/previews.mjs",
+    "check": "tsc",
+    "example": "node packages/gem-cli/gem-render.mjs packages/gem/examples/ruby-sparkle.json --out out/ruby"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}

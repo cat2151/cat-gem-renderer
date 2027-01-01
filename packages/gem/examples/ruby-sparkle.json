@@ -1,0 +1,7 @@
+{
+ "cut": "brilliant",
+ "ior": 1.77, "disp": 0.018, "color": "#ff3355", "dens": 1.53,
+ "env": "sparkle", "spN": 110, "spSize": 1.1, "spPow": 0.5, "fill": 0.1, "hs": 0.8,
+ "starN": 6, "starA": 0, "starI": 0.8, "starL": 0.95, "bloomI": 0.4, "thr": 3, "rain": 0.45,
+ "anim": "twinkle", "amount": 2, "frames": 16
+}

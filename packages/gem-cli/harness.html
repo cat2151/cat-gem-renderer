@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>cat-gem-renderer harness</title></head>
+<body>
+<script type="module">
+// Page that the CLI drives through a headless browser. It only exposes the core module.
+import * as G from '../gem/gem-renderer.js';
+let r = null;
+const toB64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+const fromB64 = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+window.gsr = {
+  version: G.VERSION,
+  init() { r = G.createRenderer(); return r.info; },
+  async env(b64, name) {
+    const bytes = fromB64(b64);
+    let img;
+    if (/\.hdr$/i.test(name)) img = G.shrinkImage(G.parseHDR(bytes.buffer), 2048);
+    else {
+      const bmp = await createImageBitmap(new Blob([bytes])), w = Math.min(2048, bmp.width), h = Math.round(bmp.height * w / bmp.width);
+      const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); x.drawImage(bmp, 0, 0, w, h);
+      img = G.environmentFromSRGB(w, h, x.getImageData(0, 0, w, h).data);
+    }
+    r.setEnvironment(img);
+  },
+  // Returns the PNG, plus a lossy WebP copy (`preview`) for the latest-run folder when `webp` is true.
+  async frame(params, opts, webp) {
+    await G.loadPlace(params.bg);
+    const img = r.render(params, opts), c = new OffscreenCanvas(img.width, img.height);
+    c.getContext('2d').putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
+    const enc = async o => toB64(await (await c.convertToBlob(o)).arrayBuffer());
+    return { w: img.width, h: img.height, png: await enc({ type: 'image/png' }), preview: webp ? await enc({ type: 'image/webp', quality: 0.85 }) : null };
+  },
+  normalize: p => G.normalizeParams(p)
+};
+window.gsrReady = true;
+</script>
+</body></html>

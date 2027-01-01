@@ -1,0 +1,6 @@
+{
+ "cut": "brilliant",
+ "ior": 1.77, "disp": 0.018, "color": "#ff3355", "dens": 0.8, "color2": "#ff6a2a", "fluor": 0.15,
+ "tilt": 45, "persp": true, "fov": 30, "dof": 0.2, "focus": 0.3,
+ "anim": "sway", "amount": 120, "frames": 16
+}
