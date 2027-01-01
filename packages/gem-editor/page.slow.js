@@ -947,6 +947,36 @@ test('the JSON files have the form of the one in the PNG, and the frames in the 
   assert.equal(jsonIn(files['ガーネット/ガーネット_000.png']), null);
 });
 
+test('a digest holds every n-th frame of the whole loop, the same pictures as in the full ZIP, while the preview stands still and the progress is in sight', async t => {
+  if (skip) return t.skip('Playwright Chromium is not installed');
+  const page = await open(t);
+  await chip(page, 'goldBar');
+  await input(page, 'c-frames', 13); await input(page, 'c-size', 64); await input(page, 'c-name', 'bar');
+  const amount = () => page.textContent('#zipAmount');
+  assert.equal(await amount(), '13 frames (0.2 s at 60 fps)');
+  const all = unzip((await save(page, '#exportZip')).data).files;
+  await page.selectOption('#c-zipFps', '10');
+  assert.equal(await amount(), '3 frames (0.2 s at 10 fps)');
+  await page.evaluate(() => {
+    const text = id => document.getElementById(id).textContent, e = document.getElementById('msg');
+    window.seen = [];
+    new MutationObserver(() => { const r = e.getBoundingClientRect(); window.seen.push({ text: e.textContent, frame: text('fno'), inSight: r.top >= 0 && r.bottom <= innerHeight }); }).observe(e, { childList: true });
+  });
+  const some = unzip((await save(page, '#exportZip')).data).files;
+  assert.deepEqual(Object.keys(some), ['bar/bar_000.png', 'bar/bar_001.png', 'bar/bar_002.png', 'bar/bar.json']);
+  for (const [i, frame] of [[0, '000'], [1, '006'], [2, '012']]) assert.ok(some[`bar/bar_00${i}.png`].equals(all[`bar/bar_${frame}.png`]), `${i} is frame ${frame}`);
+  const { frames, fps, every } = JSON.parse(some['bar/bar.json']);
+  assert.deepEqual({ frames, fps, every }, { frames: 13, fps: 60, every: 6 });
+
+  const seen = (await page.evaluate(() => window.seen)).filter(s => s.text.startsWith('Exporting'));
+  assert.match(seen[0].text, /^Exporting 0\/3\. /);
+  assert.match(seen.at(-1).text, /^Exporting 3\/3, about 0 s left\. /);
+  assert.ok(seen.slice(1).every(s => s.inSight), 'the progress is scrolled into sight');
+  assert.equal(new Set(seen.slice(1).map(s => s.frame)).size, 1, 'the preview stands still');
+  const frame = await page.textContent('#fno');
+  await page.waitForFunction(was => document.getElementById('fno').textContent !== was, frame);   // and goes on afterwards
+});
+
 test('a loaded environment image is named as missing from the JSON', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
   const page = await open(t);
@@ -1165,7 +1195,8 @@ test('Random shows another gem in one of its ways; Random details moves the cont
   await page.reload(); await page.waitForFunction(() => document.getElementById('ms').textContent !== '–');
   await page.click('#random');
   pairs.push(await names());
-  assert.equal(new Set(pairs.map(pair => pair[0])).size, pairs.length, 'no gem twice, a reload in between or not');
+  const gems = pairs.slice(1).map(pair => pair[0]);   // the gem a fresh page starts with was not drawn, and may come
+  assert.equal(new Set(gems).size, gems.length, 'no gem twice, a reload in between or not');
   await chip(page, 'ruby'); await page.click('[data-w="glow"]');   // a way that keeps its angle, so that nothing moves by itself
   await input(page, 'c-bounces', 9);
   assert.ok(await page.isDisabled('#back'));
@@ -1370,7 +1401,7 @@ const ORDER = [
   ['Motion', '動き', 'anim amount frames fps'],
   ['Shooting', '撮影', 'pad persp fov dof focus exp mblur'],
   ['Effects', '演出', 'bloomI bloomR bloomF thr starI starN starL starA rain shimmer linger tone sat'],
-  ['Quality and export', '計算と書き出し', 'bounces spec pscale name size ss exportZip still saveParams loadBtn copyParams jsonBox']
+  ['Quality and export', '計算と書き出し', 'bounces spec pscale name size ss zipFps exportZip still saveParams loadBtn copyParams jsonBox']
 ];
 
 test('the sections and what is in them go from what reality fixes to what is free, in either language', async t => {

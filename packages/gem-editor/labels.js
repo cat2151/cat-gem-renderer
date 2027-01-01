@@ -48,7 +48,7 @@ export const TEXTS = Object.freeze({
   export: { en: 'Quality and export', ja: '計算と書き出し' },
 
   exportZip: { en: 'Export frames (ZIP)', ja: 'コマを書き出す（ZIP）' },
-  exportZipTip: { en: 'The frames as numbered PNGs, together with the parameters', ja: '全部のコマ（連番の PNG）と設定を、ZIP で保存します' },
+  exportZipTip: { en: 'The frames as numbered PNGs, together with the parameters', ja: 'コマ（連番の PNG）と設定を、ZIP で保存します' },
   still: { en: 'Save this frame (PNG)', ja: 'このコマを保存（PNG）' },
   stillTip: {
     en: `The PNG also holds the parameters: open it with ${LOAD.en} to get them back`,
@@ -89,6 +89,20 @@ export const showsFor = gem => ({ en: `Ways to show ${gem.en}`, ja: `${gem.ja}�
 
 /** The button that resets the gem picked last. `gem` is its entry of GEM_NAMES, or undefined when none is picked. */
 export const resetFor = (gem = { en: 'this gem', ja: 'この宝石' }) => ({ en: `Reset for ${gem.en}`, ja: `${gem.ja}の初期値に戻す` });
+
+/** What a ZIP would hold: `count` frames of a loop of `seconds`, to be played at `fps`. */
+export const zipText = (count, seconds, fps) => {
+  const s = Number(seconds.toFixed(1)), f = Number(fps.toFixed(1));
+  return { en: `${count} frames (${s} s at ${f} fps)`, ja: `${count} コマ（${s} 秒ぶん・${f} fps）` };
+};
+/** How far an export is. `seconds` is the time left, undefined where nobody knows yet. */
+export const exportingText = (done, total, seconds = undefined) => {
+  const left = seconds === undefined ? null : Math.ceil(seconds), min = Math.floor((left ?? 0) / 60), s = (left ?? 0) % 60;
+  return {
+    en: `Exporting ${done}/${total}${left === null ? '' : `, about ${min ? `${min} min ` : ''}${s} s left`}. The preview stands still meanwhile`,
+    ja: `書き出し中 ${done}/${total} コマ${left === null ? '' : `・残り約 ${min ? `${min} 分 ` : ''}${s} 秒`}（終わるまでプレビューの動きを止めています）`
+  };
+};
 
 /** The controls by their key, with the `options` that are words. An option that is a number is shown as it is. */
 export const CONTROLS = Object.freeze({
@@ -225,5 +239,12 @@ export const CONTROLS = Object.freeze({
 
   name: { en: 'Name', ja: '名前' },
   size: { en: 'Frame size', ja: 'コマの大きさ' },
-  ss: { en: 'Supersampling', ja: '重ねる細かさ' }
+  ss: { en: 'Supersampling', ja: '重ねる細かさ' },
+  zipFps: {
+    en: 'Frames in the ZIP', ja: 'ZIP に入れるコマ',
+    options: {
+      0: { en: 'All', ja: '全部' },
+      ...Object.fromEntries([30, 20, 15, 10, 5, 2, 1].map(n => [n, { en: `Digest at ${n} fps`, ja: `ダイジェスト（${n} fps）` }]))
+    }
+  }
 });

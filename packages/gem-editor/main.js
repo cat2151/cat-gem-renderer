@@ -2,7 +2,7 @@ import { VERSION, createRenderer, normalizeParams, DEFAULT_PARAMS, SUBJECTS, mir
 import { gemOf, realismOf, marksOf } from '../gem/realism.js';
 import { GEM_NAMES } from '../gem/gem-names.js';
 import { breakdownTips, markTip } from './tips.js';
-import { CONTROLS, LINES, METAL_LINE, SHOW_NAMES, TEXTS, resetFor, showsFor } from './labels.js';
+import { CONTROLS, LINES, METAL_LINE, SHOW_NAMES, TEXTS, exportingText, resetFor, showsFor, zipText } from './labels.js';
 import { showsOf, usual } from './shows.js';
 import { askedShow, mixParams, randomAt, randomParams, randomShow } from './random.js';
 import { spoiltBy } from './spoilt.js';
@@ -14,7 +14,7 @@ import { crc32, isPNG, jsonIn, withJSON } from './png-json.js';
 const $ = id => /** @type {any} */ (document.getElementById(id));   // any kind of element
 const all = selector => /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(selector));
 // gem: the material picked last (null: loaded params that match none); show: the way to show it picked last (null: none); touched: the user has chosen the view
-const EDITOR_DEF = { name: 'gem', size: 512, ss: 2, fps: 60, pscale: 1, gem: 'diamond', show: 'cabinet', tour: true, touched: false };
+const EDITOR_DEF = { name: 'gem', size: 512, ss: 2, fps: 60, zipFps: 0, pscale: 1, gem: 'diamond', show: 'cabinet', tour: true, touched: false };
 let P = usual(EDITOR_DEF.gem), E = { ...EDITOR_DEF };
 /** What Random has yet to bring. Kept with the rest: `?random` loads the page anew each time. */
 const BAGS = {};
@@ -139,7 +139,8 @@ const CTL = /** @satisfies {({ k: keyof typeof DEFAULT_PARAMS | keyof typeof EDI
  {g:'out',k:'pscale',t:'s',o:[.5,.75,1],f:v=>v*100+'%',n:1,e:1},
  {g:'out',k:'name',t:'x',e:1},
  {g:'out',k:'size',t:'s',o:[32,48,64,96,128,192,256,384,512,1024],f:v=>v+'px',n:1,e:1},
- {g:'out',k:'ss',t:'s',o:[1,2,3,4],f:v=>v+'×',n:1,e:1}
+ {g:'out',k:'ss',t:'s',o:[1,2,3,4],f:v=>v+'×',n:1,e:1},
+ {g:'out',k:'zipFps',t:'s',o:[0,30,20,15,10,5,2,1],n:1,e:1}
 ]);
 
 const val = c => (c.e ? E : P)[c.k];
@@ -230,11 +231,17 @@ for (const c of CTL) {
   for (const o of row.querySelectorAll('option')) { const item = CONTROLS[c.k].options?.[o.value]; if (item) say(o, item); }
 }
 for (const e of all('[data-m]')) say(e.querySelector('span'), GEM_NAMES[e.dataset.m]);
-let language, playing = true;
+let language, playing = true, exporting = false;
+/** The frames of the loop that go into a ZIP: every n-th. The loop keeps its length, so each is the same picture as in a ZIP of them all. */
+function zipped() {
+  const loop = Math.max(1, P.frames | 0), every = E.zipFps ? Math.max(1, Math.round(E.fps / E.zipFps)) : 1;
+  return { loop, every, count: Math.ceil(loop / every) };
+}
+function sayZip() { const { loop, every, count } = zipped(); $('zipAmount').textContent = zipText(count, loop / E.fps, E.fps / every)[language]; }
 function sayState() {
   $('play').textContent = TEXTS[playing ? 'pause' : 'play'][language];
   $('gemReset').textContent = resetFor(GEM_NAMES[E.gem])[language];
-  sayShows();
+  sayShows(); sayZip();
 }
 languageButton($('language'), now => {
   language = now;
@@ -243,7 +250,7 @@ languageButton($('language'), now => {
 });
 
 let dirty = true;
-function changed() { dirty = true; showRealism(); sayShows(); $('json').value = JSON.stringify(P, null, 1); try { localStorage.setItem('cat-gem-renderer', JSON.stringify({ params: P, editor: E, bags: BAGS })); } catch (e) {} }
+function changed() { dirty = true; showRealism(); sayShows(); sayZip(); $('json').value = JSON.stringify(P, null, 1); try { localStorage.setItem('cat-gem-renderer', JSON.stringify({ params: P, editor: E, bags: BAGS })); } catch (e) {} }
 const VIEW = ['tilt', 'yaw', 'roll'];
 for (const c of CTL) {
   const e = $('c-' + c.k); if (!e || c.t === 'f') continue;
@@ -382,7 +389,9 @@ function showScale() {
 // Auto-rotate writes the view into P, so exports and the params JSON always hold the angle on screen.
 // Yaw goes round in 24 s while tilt swings between 20° and 80°; the unequal periods keep the angles from repeating.
 let swing = null, last = 0;
-const touring = () => playing && E.tour && !E.touched && own(P);
+// A preview in motion takes most of the GPU, and an export would last several times as long: the preview stands still until it is done.
+const moving = () => playing && !exporting;
+const touring = () => moving() && E.tour && !E.touched && own(P);
 function tour(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!touring()) { swing = null; return; }
@@ -407,13 +416,13 @@ function tick(now) {
   if (choosing) { wait.tell(); requestAnimationFrame(tick); return; }
   tour(now);
   const N = Math.max(1, P.frames | 0);
-  if (playing && P.anim !== 'none') {
+  if (moving() && P.anim !== 'none') {
     // half a frame ahead, so at the display's own rate the clock's jitter does not skip or repeat frames
     t0 ??= now - fIdx / E.fps * 1000;
     const f = Math.floor((now - t0) / 1000 * E.fps + 0.5) % N; if (f !== fIdx) { fIdx = f; dirty = true; }
   } else t0 = null;
   if (fIdx >= N) { fIdx = 0; dirty = true; }
-  const turning = touring(), still = !playing || (P.anim === 'none' && !turning);
+  const turning = touring(), still = !moving() || (P.anim === 'none' && !turning);
   // The picture before stays under the sign.
   const loaded = placeReady(P.bg), compiled = view.ready(P);
   if (!loaded) fetchPlace(P.bg);
@@ -513,22 +522,27 @@ function recordOf(p, gem, output = {}) {
   return { renderer: 'cat-gem-renderer', version: VERSION, gem, ...output, ...image, params: p, realism: realismOf(p, gem) };
 }
 $('exportZip').addEventListener('click', async () => {
-  const b = $('exportZip'); if (b.disabled) return; b.disabled = true; $('prog').hidden = false;
+  const b = $('exportZip'); if (b.disabled) return; b.disabled = exporting = true; $('prog').value = 0; $('prog').hidden = false;
   const p = { ...P }, gem = gemNow(), { size, ss, fps } = E; // the gem may turn or be edited while the frames render
-  const N = Math.max(1, p.frames | 0), base = safe(E.name), files = [], enc = new TextEncoder();
+  const { loop, every, count } = zipped(), base = safe(E.name), files = [], enc = new TextEncoder();
   try {
+    msg(exportingText(0, count)[language]); $('msg').scrollIntoView({ block: 'nearest' });
     await loadPlace(p.bg);
-    for (let i = 0; i < N; i++) {
-      const img = worker.render(p, { size, supersample: ss, frame: i, frames: N });
+    await new Promise(r => setTimeout(r, 30));   // the progress is painted before the first frame, which also compiles the shaders
+    let first = 0;
+    for (let i = 0; i < count; i++) {
+      const img = worker.render(p, { size, supersample: ss, frame: i * every, frames: loop });
       files.push({ name: `${base}/${base}_${String(i).padStart(3, '0')}.png`, data: new Uint8Array(await (await toPNG(img)).arrayBuffer()) });
-      $('prog').value = (i + 1) / N; msg(`Rendering ${i + 1}/${N}`);
+      // The first frame says nothing of how long the others take.
+      if (!i) first = performance.now();
+      $('prog').value = (i + 1) / count; msg(exportingText(i + 1, count, i ? (performance.now() - first) / i * (count - 1 - i) / 1000 : undefined)[language]);
       await new Promise(r => setTimeout(r, 0));
     }
-    const record = recordOf(p, gem, { size, supersample: ss, frames: N, fps });
+    const record = recordOf(p, gem, { size, supersample: ss, frames: loop, fps, ...(every > 1 ? { every } : {}) });
     files.push({ name: `${base}/${base}.json`, data: enc.encode(JSON.stringify(record, null, 1)) });
-    msg(`${N} frames ready`); await saveFile(base + '.zip', zip(files));
+    await saveFile(base + '.zip', zip(files));
   } catch (e) { msg('Export failed: ' + e.message); }
-  b.disabled = false; $('prog').hidden = true;
+  b.disabled = exporting = false; $('prog').hidden = true;
 });
 $('still').addEventListener('click', async () => {
   const frame = fIdx, name = safe(E.name) + '_' + String(frame).padStart(3, '0') + '.png';
