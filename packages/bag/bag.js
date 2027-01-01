@@ -13,8 +13,8 @@ const shuffled = (list, random) => {
 
 /**
  * The next of `list` out of the bag `bags[key]`: all of them in an order by chance, then all of them again in another.
- * `shown` is on the screen: it counts as taken, and it is the last of a new bag, or the end of one bag and the start of
- * the next would bring it twice in a row.
+ * `shown` is on the screen: it counts as taken, and it is anywhere in a new bag but first, or the end of one bag and the
+ * start of the next would bring it twice in a row.
  * @param {Record<string, string[]>} bags  what is left of each bag; changed in place, `{}` at first
  * @param {string} key
  * @param {readonly string[]} list
@@ -23,7 +23,10 @@ const shuffled = (list, random) => {
  */
 export function draw(bags, key, list, shown, random) {
   let left = (bags[key] ?? []).filter(v => list.includes(v) && v !== shown);
-  if (!left.length) left = [...shuffled(list.filter(v => v !== shown), random), ...list.filter(v => v === shown)];
+  if (!left.length) {
+    left = shuffled(list.filter(v => v !== shown), random);
+    if (shown !== undefined && list.includes(shown)) left.splice(1 + Math.floor(random() * left.length), 0, shown);
+  }
   bags[key] = left.slice(1);
   return left[0];
 }

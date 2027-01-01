@@ -2,11 +2,14 @@
 // gem-names.js and the explanations of the breakdown in tips.js. The breakdown's values and the marks are not here:
 // they are the texts of realism.js, which the exported JSON holds too.
 
+import { TO_PAGES } from '../language/language.js';
+
 const RESET = { en: 'Reset', ja: '最初に戻す' }, LOAD = { en: 'Load params', ja: '設定を読み込む' };
 const TILT = { en: 'Tilt', ja: '傾き' }, YAW = { en: 'Yaw', ja: '左右の向き' }, ROLL = { en: 'Roll', ja: '回転' };
 
 /** The texts outside the controls. index.html names them in `data-text`, `data-title` and `data-aria`. */
 export const TEXTS = Object.freeze({
+  pages: TO_PAGES.name,
   canvas: { en: 'Gem preview. Drag to rotate, pinch with two fingers or turn the wheel to zoom', ja: '宝石のプレビュー。ドラッグで回転、2本指かホイールで拡大・縮小' },
   pause: { en: '❚❚ Pause', ja: '❚❚ 止める' },
   play: { en: '▶ Play', ja: '▶ 動かす' },

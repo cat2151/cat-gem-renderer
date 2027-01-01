@@ -21,6 +21,7 @@ test('Random brings every gem once before any again, never the gem shown, and ev
     rounds.push(came.join());
   }
   assert.ok(new Set(rounds).size > 190, 'by chance');
+  for (const i of gems.keys()) assert.equal(new Set(rounds.map(r => r.split(',')[i])).size, gems.length, `any gem can be number ${i + 1} of a round`);
   for (const gem of gems) {
     const all = Object.keys(showsOf(gem));
     for (let i = 0; i + all.length <= ways[gem].length; i += all.length) assert.deepEqual(ways[gem].slice(i, i + all.length).sort(), [...all].sort(), gem);

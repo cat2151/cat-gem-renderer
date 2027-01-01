@@ -37,7 +37,7 @@ export function createPanel(root, knobs, { onChange, onReset, onTime }) {
     const here = rows.filter(r => r.group === g.id).map(r => r.row);
     if (here.length) root.append(named(el('h2'), g), ...here);
   }
-  root.append(named(el('p'), PAUSE), named(el('p'), CLOSE), lastRow(other));
+  root.append(named(el('p'), PAUSE), named(el('p'), CLOSE), lastRow(named, other));
   begin(other);
   comeAndGo(root);
   return {

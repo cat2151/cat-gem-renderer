@@ -49,7 +49,7 @@ export function createPanel(root, { onStart, onChange }) {
     return el('details', { id: `group-${g.id}`, open: wereOpen.includes(g.id) }, el('summary', {}, named(el('h2'), g)), ...rows);
   });
   for (const e of groups) e.addEventListener('toggle', () => localStorage.setItem(OPEN, GROUPS.filter((_, i) => groups[i].open).map(g => g.id).join(' ')));
-  root.append(...groups, named(el('p'), PAUSE), named(el('p'), CLOSE), lastRow(other), line);
+  root.append(...groups, named(el('p'), PAUSE), named(el('p'), CLOSE), lastRow(named, other), line);
   begin(other, write);
 
   comeAndGo(root);

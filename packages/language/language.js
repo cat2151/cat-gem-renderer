@@ -3,6 +3,9 @@
 /** The languages to choose from, each by the name it has in itself. */
 export const LANGUAGES = Object.freeze({ en: 'English', ja: '日本語' });
 
+/** The link from every other page to the page list. */
+export const TO_PAGES = Object.freeze({ name: { en: '‹ Pages', ja: '‹ ページ一覧' } });
+
 const STORE = 'language';
 
 /** The language a page opens in: the one chosen last, or else the browser's. */

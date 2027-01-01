@@ -1,5 +1,5 @@
 // What the panels of knobs over a picture have in common: how they come and go, and texts in two languages. Their looks are in panel.css.
-import { languageButton } from '../language/language.js';
+import { TO_PAGES, languageButton } from '../language/language.js';
 
 /** How far a finger goes sideways to send the panel away (px). */
 const SWIPE = 40;
@@ -10,8 +10,9 @@ export const CLOSE = { name: { en: 'Click › at the left, or swipe right, to cl
 /** @type {(tag: string, props?: object, ...children: any[]) => any} */
 export const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 
-/** The last row of knobs in every panel, as in the gem editor: the link to the repository, and the button `other` that changes the language. */
-export const lastRow = other => el('div', { className: 'row' },
+/** The last row of knobs in every panel, as in the gem editor: the links to the page list and to the repository, and the button `other` that changes the language. `named` is from createNames(). */
+export const lastRow = (named, other) => el('div', { className: 'row' },
+  named(el('a', { id: 'pages', href: '../start/' }), TO_PAGES),
   el('a', { id: 'repository', href: 'https://github.com/cat2151/cat-gem-renderer', textContent: 'cat2151/cat-gem-renderer' }), other);
 
 /** Names of things in the language of the page. */

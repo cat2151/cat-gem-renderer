@@ -24,11 +24,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#ddd;font:1
 #panel output{color:#999;text-align:right}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 /* at the two ends of the last row, as in the gem editor */
-#repository{align-self:center;color:#8fe8ff}
-#repository:focus-visible{outline:2px solid #8fe8ff;outline-offset:2px}
+#pages,#repository{align-self:center;color:#8fe8ff}
+#pages:focus-visible,#repository:focus-visible{outline:2px solid #8fe8ff;outline-offset:2px}
+#pages{margin-right:8px;white-space:nowrap}
 #language{margin-left:auto}
 #panel .row+label{margin-top:6px}
 button{font:inherit;color:inherit;padding:4px 10px;background:#2a2536;border:1px solid #453d58;border-radius:7px;cursor:pointer}
 button[aria-pressed=true]{background:#dcd3f0;border-color:#dcd3f0;color:#14111c}
-@media(pointer:coarse){#panel button{padding:9px 12px}#repository{padding:9px 0}#panel label{min-height:34px}#panel summary{padding:9px 0}}
+@media(pointer:coarse){#panel button{padding:9px 12px}#pages,#repository{padding:9px 0}#panel label{min-height:34px}#panel summary{padding:9px 0}}
 .err{display:none;position:fixed;top:0;left:0;margin:12px;padding:16px;white-space:pre-wrap;background:#1a0f14;color:#ffb3c6;border-radius:14px}
