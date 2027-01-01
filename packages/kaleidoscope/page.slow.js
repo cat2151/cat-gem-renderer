@@ -23,7 +23,7 @@ import { normalizeParams, MATERIALS } from '../gem/gem-renderer.js';
 import { GLASS, PALETTE } from './scene.js';
 import { tone } from './glow.js';
 import { GROUPS, KNOBS, OPAL_GLOW, PAUSE, STARTS, UNREAL, valuesOf, VESSELS } from './knobs.js';
-import { LINGER } from '../panel/panel.js';
+import { CLOSE } from '../panel/panel.js';
 import { CHROMIUM_ARGS } from '../gem-cli/chromium-args.mjs';
 import { start } from '../start/start.mjs';
 
@@ -1031,7 +1031,7 @@ test('Dispersion × 1 → 12 brings more hues into the glass', async t => {
 test('Density, Stone size and Size variation change the stones on the screen, and leave the ones there in the picture', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
   const page = await openPage(t), look = () => readCanvas(page, 'view');
-  await page.mouse.click(400, 200);   // paused, so only the knob changes the picture
+  await toggle(page);   // paused, so only the knob changes the picture
   await page.clock.runFor(100);
   let before = await look();
   for (const [id, v] of [['density', 0.8], ['size', 0.25], ['variation', 0]]) {
@@ -1207,7 +1207,7 @@ test('the still picture has smoother edges than the moving one', async t => {
 test('paused, the picture becomes finer within 2 s and then stays', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
   const page = await openPage(t, { viewport: { width: 600, height: 600 } }), look = () => readCanvas(page, 'view');
-  await page.mouse.click(300, 300);
+  await toggle(page);
   for (const { id } of STARTS) {
     await press(page, `start-${id}`);   // fresh stones, as picture() has them at 0
     await page.clock.runFor(16);        // a single frame, drawn as in motion
@@ -1274,7 +1274,10 @@ const reload = async page => { await page.reload(); while (!await page.evaluate(
 const shown = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#panel input')].map(e => [e.id, e.type === 'checkbox' ? Number(e.checked) : Number(e.value)])));
 const pressed = page => page.evaluate(() => [...document.querySelectorAll('#panel [aria-pressed=true]')].map(e => e.id));
 const press = (page, id) => page.evaluate(id => document.getElementById(id).click(), id);
-const wiggle = async (page, x, y) => { await page.mouse.move(x, y); await page.mouse.move(x + 3, y); };
+// At the left edge, where the panel does not reach.
+const bring = async page => { if (await page.evaluate(() => document.getElementById('panel').classList.contains('away'))) await page.mouse.click(20, 200); };
+/** Stops the motion or lets it go on: the first click only brings the panel. */
+const toggle = async page => { await bring(page); await page.mouse.click(20, 200); };
 
 test('the picture fills the window: a circle over the shorter side with two mirrors, everything with three', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
@@ -1307,7 +1310,7 @@ test('the picture fills the window: a circle over the shorter side with two mirr
 test('the picture follows the window when it is resized, also while paused', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
   const page = await openPage(t);
-  await page.mouse.click(400, 200);
+  await toggle(page);
   await page.clock.runFor(100);
   for (const [width, height] of [[700, 300], [300, 600]]) {
     await page.setViewportSize({ width, height });
@@ -1318,65 +1321,78 @@ test('the picture follows the window when it is resized, also while paused', asy
   }
 });
 
-test('the knobs are away at first, come with the mouse, and leave after 3 s without a movement', async t => {
+test('the knobs are away at first, come at the right with a click and with nothing else, and stay until a click on their edge', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
-  assert.equal(LINGER, 3000);
   const page = await openPage(t, { viewport: { width: 900, height: 700 } }), visible = () => page.isVisible('#start-gems');
-  await setSlider(page, 'density', 0.1);   // many seconds of frames are drawn here
+  const picture = () => readCanvas(page, 'view'), moves = async () => { const before = await picture(); await page.clock.runFor(500); return mad(before, await picture()) > STILL; };
   assert.equal(await visible(), false, 'as the page opens');
-  await wiggle(page, 800, 500);
-  assert.equal(await visible(), true, 'after a movement');
-  await page.clock.runFor(2900);
-  assert.equal(await visible(), true);
-  await page.mouse.move(700, 500);
-  await page.clock.runFor(2900);
-  assert.equal(await visible(), true, 'a movement starts the time again');
-  await page.clock.runFor(200);
-  assert.equal(await visible(), false);
-
-  // Holding a slider without moving keeps the panel.
-  await wiggle(page, 800, 500);
-  await page.evaluate(() => document.getElementById('swing').scrollIntoView({ block: 'center' }));   // the panel is higher than this window
-  const box = await page.locator('#swing').boundingBox();
-  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.clock.runFor(10000);
-  assert.equal(await visible(), true, 'while a slider is held');
-  assert.ok((await shown(page)).swing > 91, 'the slider took the mouse');
-  await page.mouse.up();
-  await page.clock.runFor(2900);
-  assert.equal(await visible(), true);
-  // The mouse still lies where the panel was; its going away is not a movement.
-  await page.clock.runFor(200);
-  assert.equal(await visible(), false);
-  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
-  assert.equal(await visible(), false, 'stays away under a mouse that lies still');
-
+  await page.mouse.move(800, 500);
+  await page.mouse.move(300, 400);
+  assert.equal(await visible(), false, 'a movement does not bring them');
   await page.keyboard.press('Tab');
-  assert.equal(await visible(), true, 'a key brings it back');
+  assert.equal(await visible(), false, 'nor does a key');
+  await page.mouse.click(300, 400);
+  assert.equal(await visible(), true, 'a click does');
+  const panel = await page.locator('#panel').boundingBox(), edge = await page.locator('#edge').boundingBox();
+  assert.ok(panel.x + panel.width === 900 && Math.abs(edge.x + edge.width - panel.x) < 1 && edge.height === panel.height, 'at the right, with the edge towards the middle');
+  assert.equal(await moves(), true, 'the click that brings them does not pause');
+  await page.clock.runFor(20000);
+  assert.equal(await visible(), true, 'they do not go by themselves');
+  await page.mouse.click(edge.x + 5, 350);
+  assert.equal(await visible(), false, 'a click on the edge sends them away');
+  assert.equal(await moves(), true, 'and does not pause');
+  // A button that comes up under the mouse is not pressed.
+  const retro = await page.evaluate(() => { const r = document.getElementById('start-retro').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await page.mouse.click(retro[0], retro[1]);
+  assert.equal(await visible(), true);
+  assert.ok((await pressed(page)).includes('start-gems'));
 });
 
-test('on a touch screen a tap brings the knobs, and only the next one pauses', async t => {
+test('on a touch screen a tap brings the knobs, only the next one pauses, and a swipe to the right sends them away', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
   const page = await openPage(t, { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
   const visible = () => page.isVisible('#start-gems'), picture = () => readCanvas(page, 'view');
   const moves = async () => { const before = await picture(); await page.clock.runFor(500); return mad(before, await picture()) > STILL; };
+  const touch = await page.context().newCDPSession(page);
+  const swipe = async (x, y, dx, dy) => {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 10; i++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * i / 10, y: y + dy * i / 10 }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
   assert.equal(await page.evaluate(() => innerWidth), 820, 'as wide as the screen');
   assert.equal(await visible(), false);
-  await page.touchscreen.tap(600, 900);
+  await page.touchscreen.tap(200, 900);
   assert.equal(await visible(), true);
   assert.equal(await moves(), true, 'the tap that brings the knobs does not pause');
-  await page.touchscreen.tap(600, 900);
+  await page.touchscreen.tap(200, 900);
   await page.clock.runFor(1500);   // the paused picture gets finer first
   assert.equal(await moves(), false, 'the next one does');
-  await page.clock.runFor(LINGER + 100);
-  assert.equal(await visible(), false);
+  const row = async id => { await page.evaluate(id => document.getElementById(id).scrollIntoView({ block: 'center' }), id); return page.locator(`#${id}`).boundingBox(); };
+  const knob = await row('density'), y = knob.y + knob.height / 2;
+  await swipe(knob.x + 20, y, 100, 0);
+  assert.equal(await visible(), true, 'a finger on a slider moves the knob');
+  assert.notEqual((await shown(page)).density, atStart('gems').density);
+  await swipe(knob.x - 100, y, 0, -150);
+  await swipe(knob.x - 20, y, -100, 0);
+  assert.equal(await visible(), true, 'up or to the left it does nothing');
+  const edge = await page.evaluate(() => { const r = document.getElementById('edge').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await swipe(knob.x - 120, y, 100, 10);
+  assert.equal(await visible(), false, 'a swipe to the right on a name');
+  for (const gone of [() => swipe(edge.x, edge.y, 100, 0), () => page.touchscreen.tap(edge.x, edge.y)]) {
+    await page.waitForTimeout(300);   // right after a swipe the browser makes no click of a tap
+    await page.touchscreen.tap(200, 900);
+    assert.equal(await visible(), true);
+    await gone();
+    assert.equal(await visible(), false, 'from the edge, and a tap on it');
+  }
+  await page.clock.runFor(1500);   // finer again after the knob
+  assert.equal(await moves(), false, 'still paused');
   // A button that comes up under the finger is not pressed.
-  const { x, y, width, height } = await page.evaluate(() => { const r = document.getElementById('start-retro').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
-  await page.touchscreen.tap(x + width / 2, y + height / 2);
+  const { x, y: top, width, height } = await page.evaluate(() => { const p = document.getElementById('panel'); p.scrollTop = 0; const r = document.getElementById('start-retro').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
+  await page.touchscreen.tap(x + width / 2, top + height / 2);
   assert.equal(await visible(), true);
   assert.ok((await pressed(page)).includes('start-gems'));
-  await page.touchscreen.tap(x + width / 2, y + height / 2);
+  await page.touchscreen.tap(x + width / 2, top + height / 2);
   assert.ok((await pressed(page)).includes('start-retro'), 'once it is there, it is');
 });
 
@@ -1527,7 +1543,7 @@ test('the small bits go away at 0 and cover more the higher their knob is, at ev
 test('on the screen the small bits show as their knob is raised, and are gone when it is put back', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
   const page = await openPage(t, { viewport: { width: 500, height: 500 } });
-  await page.mouse.click(480, 480);   // paused, so only the knobs change the picture
+  await toggle(page);   // paused, so only the knobs change the picture
   const look = async () => { await page.clock.runFor(50); return readCanvas(page, 'view'); };
   const differing = (a, b) => { let n = 0; for (let i = 0; i < a.d.length; i += 4) if ([0, 1, 2].some(c => Math.abs(a.d[i + c] - b.d[i + c]) > 12)) n++; return n; };
   for (const start of ['gems', 'gemsOil']) {
@@ -1714,13 +1730,13 @@ test('choosing starting points and moving Stone size again and again does not pi
 test('choosing a starting point shows its own stones: the same picture whatever was shown before', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
   const page = await openPage(t), look = () => readCanvas(page, 'view');
-  await page.mouse.click(400, 200);   // paused, so only the choice changes the picture
+  await toggle(page);   // paused, so only the choice changes the picture
   const choose = async id => { await press(page, `start-${id}`); await page.clock.runFor(100); return look(); };
   const first = await choose('retro');
   await choose('gems');
-  await page.mouse.click(400, 200);
+  await toggle(page);
   await page.clock.runFor(2000);
-  await page.mouse.click(400, 200);
+  await toggle(page);
   assert.ok(mad(first, await look()) > 1);
   assert.equal(mad(first, await choose('retro')), 0);
 });
@@ -1984,7 +2000,7 @@ const panelWant = language => {
   return [
     ...STARTS.map(text),
     ...GROUPS.flatMap(g => [text(g), ...(g.id === 'tube' ? VESSELS.map(text) : []), ...KNOBS.filter(k => k.group === g.id).map(text)]),
-    text(PAUSE),
+    text(PAUSE), text(CLOSE),
   ];
 };
 // Written out, not taken from the tables of the page, which would agree with themselves in any order.
@@ -2031,7 +2047,7 @@ test('the groups are folded at first, open and close one by one, and are kept as
   const page = await openPage(t, { viewport: { width: 900, height: 700 }, folded: true }), width = () => page.evaluate(() => document.getElementById('panel').getBoundingClientRect().width);
   const open = async () => { const out = []; for (const { id } of KNOBS) if (await page.isVisible(`#${id}`)) out.push(id); return out.join(' '); };
   const [[, , contents], , , [, , light], , [, , effects]] = ORDER.dry;
-  await wiggle(page, 800, 500);
+  await bring(page);
   for (const { id } of GROUPS) assert.ok(await page.isVisible(`#group-${id} h2`), id);
   assert.equal(await open(), '');
   const folded = await width();
@@ -2041,7 +2057,7 @@ test('the groups are folded at first, open and close one by one, and are kept as
   await page.click('#group-light summary');
   assert.equal(await open(), `${light} ${effects}`);
   await reload(page);
-  await wiggle(page, 800, 500);
+  await bring(page);
   assert.equal(await open(), `${light} ${effects}`);
   await page.click('#start-retro');
   assert.equal(await open(), `${light} ${effects}`, 'a starting point leaves them alone');
@@ -2050,18 +2066,18 @@ test('the groups are folded at first, open and close one by one, and are kept as
   await page.click('#group-contents summary');
   assert.equal(await open(), contents);
   await reload(page);
-  await wiggle(page, 800, 500);
+  await bring(page);
   assert.equal(await open(), contents);
 });
 
 test('the switch of the changing colours is found under Effects: a click mixes all colours, and is kept', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
   const page = await openPage(t, { viewport: { width: 900, height: 700 }, folded: true });
-  await wiggle(page, 800, 500);
+  await bring(page);
   await page.click('#group-effects summary');
   assert.equal(await page.isChecked('#mood'), true);
   const before = await readCanvas(page, 'view');
-  await page.mouse.click(700, 400);   // stopped, so that only the switch changes the picture
+  await toggle(page);   // stopped, so that only the switch changes the picture
   await page.click('label:has(#mood)');
   assert.equal(await page.isChecked('#mood'), false);
   await page.clock.runFor(100);
@@ -2086,7 +2102,7 @@ test('it opens in the browser\'s language; the button changes every text at once
       assert.deepEqual(values, { en: ['1.00×', '1.0×', '0.10'], ja: ['1.00倍', '1.0倍', '0.10'] }[language], `${locale} ${when}`);
     };
     await check(first, 'as it opens');
-    await wiggle(page, 450, 300);
+    await bring(page);
     await page.click('#language');
     await check(second, 'after a click');
     await reload(page);
@@ -2174,7 +2190,7 @@ test('a click on the picture stops the motion and another one starts it; the kno
   await page.clock.runFor(1000);
   const b = await look();
   assert.ok(mad(a, b) > 1, 'moves as the page opens');
-  await page.mouse.click(400, 200);
+  await toggle(page);
   await page.clock.runFor(100);   // the finer picture of a stopped tube comes at once here, where the clock stands still while a frame is drawn
   const c = await look();
   await page.clock.runFor(3000);
@@ -2183,7 +2199,7 @@ test('a click on the picture stops the motion and another one starts it; the kno
   await page.clock.runFor(100);
   const d = await look();
   assert.ok(mad(c, d) > 0.1, 'a knob changes the stopped picture');
-  await page.mouse.click(400, 200);
+  await toggle(page);
   await page.clock.runFor(1000);
   assert.ok(mad(d, await look()) > 1, 'moves again');
 });
@@ -2213,17 +2229,17 @@ test('a whole visit: from the page list to a moving picture, the knobs, the star
   await page.clock.runFor(1000);
   assert.ok(mad(first, await look(page)) > 1, 'it moves');
 
-  // The mouse brings the knobs, and they leave by themselves.
-  await wiggle(page, 800, 300);
+  // A click brings the knobs, and one on the edge sends them away.
+  await bring(page);
   assert.equal(await visible(page), true);
-  await page.clock.runFor(LINGER + 100);
+  await page.click('#edge');
   assert.equal(await visible(page), false);
 
   // Every starting point is another picture.
-  await page.mouse.click(800, 300);   // paused, so that only the knobs change the picture
+  await toggle(page);   // paused, so that only the knobs change the picture
   const shots = {};
   for (const { id } of STARTS) {
-    await wiggle(page, 800, 300);
+    await bring(page);
     await page.click(`#start-${id}`);
     await page.clock.runFor(100);
     shots[id] = await look(page);
@@ -2246,7 +2262,7 @@ test('a whole visit: from the page list to a moving picture, the knobs, the star
     assert.equal(mad(before, await still()), 0, `${k.id} put back`);
   }
   // Those of the motion change where the stones are after a while.
-  await page.mouse.click(800, 300);
+  await toggle(page);
   const later = async (vessel, changes) => {
     await press(page, 'start-gems');
     await press(page, `vessel-${vessel}`);
@@ -2270,7 +2286,7 @@ test('a whole visit: from the page list to a moving picture, the knobs, the star
   page = await open('gemsOil');
   assert.deepEqual(await shown(page), { ...atStart('gemsOil'), density: 0.77, mirrors: 3 });
   assert.ok((await pressed(page)).includes('start-gemsOil'));
-  await wiggle(page, 800, 300);
+  await bring(page);
   await page.click('#start-gemsOil');
   assert.deepEqual(await shown(page), atStart('gemsOil'));
 });
@@ -2313,7 +2329,7 @@ test('jeweller\'s light and turning gems: from the page list through the four st
     const back = angles.filter(a => { const i = a.findIndex(x => x > 90); return i >= 0 && a.slice(i).some(x => x < 35); }).length;
     return { stones: angles.length, over: most.filter(x => x > 90).length, back, most: Math.max(...most), front: all.filter(x => x <= 35).length / all.length, off };
   };
-  const pause = () => page.mouse.click(400, 480), look = async () => { await step(page, 2); return readCanvas(page, 'view'); };
+  const pause = () => toggle(page), look = async () => { await step(page, 2); return readCanvas(page, 'view'); };
   const light = img => { let s = 0; for (let i = 0; i < img.d.length; i += 4) s += lum(img.d, i); return s / (img.d.length / 4); };
 
   // Gems turn all the way over, stay longest near face on, and shine the most there.
@@ -2391,11 +2407,11 @@ test('Retro: from npm start through the starting points, with oil and without, t
   if (skip) return t.skip('Playwright Chromium is not installed');
   const { url, server } = await start(0);
   t.after(() => { server.closeAllConnections(); server.close(); });
-  const { page, twin } = await openTwin(t, { address: url, link: 'a[href$="?start=gems"]' }), look = () => readCanvas(page, 'view'), pause = () => page.mouse.click(400, 480);
+  const { page, twin } = await openTwin(t, { address: url, link: 'a[href$="?start=gems"]' }), look = () => readCanvas(page, 'view'), pause = () => toggle(page);
   const KINDS = ['cellophane', 'coated', 'rods', 'cord', 'small'];
 
   // The gem ones hold no pieces.
-  await wiggle(page, 300, 300);
+  await bring(page);
   for (const { id, name } of STARTS) assert.equal(await page.textContent(`#start-${id}`), name.en);
   assert.equal(await page.locator('#panel button[id^=start-]:visible').count(), STARTS.length);
   for (const id of ['gems', 'gemsOil']) { await twin('choose', id); assert.equal(await twin('pieces'), 0, id); }

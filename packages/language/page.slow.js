@@ -39,8 +39,7 @@ test('a whole visit: the language chosen in the kaleidoscope is the editor\'s to
 
   let page = await kaleidoscope();
   await check(page, 'en', ...turning, 'the kaleidoscope opens in the browser\'s language');
-  await page.mouse.move(300, 300);
-  await page.mouse.move(340, 320);   // brings the panel
+  await page.mouse.click(300, 300);   // brings the panel
   await page.click('#language');
   await check(page, 'ja', ...turning, 'the kaleidoscope after a click');
   await page.close();
@@ -56,7 +55,7 @@ test('a whole visit: the language chosen in the kaleidoscope is the editor\'s to
   await page.close();
 });
 
-test('on every page with the button, it is at the right end of the bottom, below all other buttons and knobs', async t => {
+test('on every page with the button, it is at the right end of the bottom, below all other buttons and knobs, and the link to the repository at the left end of the same row', async t => {
   if (skip) return t.skip('Playwright Chromium is not installed');
   const { url, server } = await start(0);
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'ja-JP' });
@@ -65,14 +64,17 @@ test('on every page with the button, it is at the right end of the bottom, below
     const page = await context.newPage();
     await page.goto(new URL(`../${folder}/`, url).href);
     await page.waitForFunction(() => document.getElementById('language')?.textContent, null, { timeout: 60000 });
-    const { above, left, right } = await page.evaluate(() => {
+    const { above, left, right, link } = await page.evaluate(() => {
       const button = document.getElementById('language'), box = button.getBoundingClientRect(), row = button.parentElement.getBoundingClientRect();
+      const a = document.querySelector('a[href="https://github.com/cat2151/cat-gem-renderer"]'), at = a?.getBoundingClientRect();
       const others = [...document.querySelectorAll('button, input, select, summary')].filter(e => e !== button && e.checkVisibility())   // without what is in a folded group
         .map(e => e.getBoundingClientRect());
-      return { above: others.every(r => r.bottom <= box.top), left: box.left - row.left, right: row.right - box.right };
+      return { above: others.every(r => r.bottom <= box.top), left: box.left - row.left, right: row.right - box.right,
+        link: at && { there: a.parentElement === button.parentElement, left: at.left - row.left, lines: a.getClientRects().length, gap: box.left - at.right, off: Math.abs(at.top + at.bottom - box.top - box.bottom)/2 } };
     });
     assert.ok(above, `${folder}: below all others`);
     assert.ok(right <= 16.5 && left > right, `${folder}: at the right end`);
+    assert.ok(link?.there && link.left <= 16.5 && link.lines === 1 && link.gap > 0 && link.off < 2, `${folder}: the link at the left end, ${JSON.stringify(link)}`);
     await page.close();
   }
 });

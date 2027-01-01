@@ -24,6 +24,11 @@ after(async () => {
   if (served) { served.server.closeAllConnections(); served.server.close(); await once(served.server, 'close'); }
 });
 
+// At the left edge, where the panel does not reach.
+const bring = async page => { if (await page.evaluate(() => document.getElementById('panel').classList.contains('away'))) await page.mouse.click(20, 200); };
+/** Stops the trip or lets it go on: the first click only brings the panel. */
+const toggle = async page => { await bring(page); await page.mouse.click(20, 200); };
+
 // least: the mean and the spread that a picture has at least. The gems lie in the dark.
 for (const { name, least } of [{ name: 'arc-trip', least: [30, 20] }, { name: 'kaleidoscope-3d', least: [30, 20] }, { name: 'kaleidoscope-3d-gems', least: [20, 10] }]) describe(name, () => {
   let page;
@@ -92,10 +97,10 @@ for (const { name, least } of [{ name: 'arc-trip', least: [30, 20] }, { name: 'k
     const shown = () => page.evaluate(() => new Promise(ok => requestAnimationFrame(() => ok(/** @type {HTMLCanvasElement} */ (document.getElementById('view')).toDataURL()))));
     const later = async () => { await page.waitForTimeout(500); return shown(); };
     assert.notEqual(await shown(), await later());
-    await page.click('#view');
+    await toggle(page);
     await page.waitForTimeout(1000);   // the pieces and gems of the 3D kaleidoscopes take some frames to catch up with the moment
     assert.equal(await shown(), await later());
-    await page.click('#view');
+    await toggle(page);
     assert.notEqual(await shown(), await later());
   });
 
@@ -124,17 +129,16 @@ for (const { name, least } of [{ name: 'arc-trip', least: [30, 20] }, { name: 'k
 
   test('a leap far ahead and a faster trip', async t => {
     if (skip) return t.skip('Playwright Chromium is not installed');
-    const place = () => page.evaluate(() => Number(/** @type {HTMLInputElement} */ (document.getElementById('time')).value));
-    await page.mouse.move(200, 200); await page.mouse.move(210, 210);   // brings the panel, which tells the place only while it is there
+    // The panel tells the place only while it is there.
+    const place = async () => { await bring(page); await page.waitForTimeout(300); return Number(await page.inputValue('#time')); };
     await setKnob('time', 3000);
     await settled();
-    await page.mouse.move(200, 200);
-    await page.waitForTimeout(300);
     const from = await place();
     assert.ok(from >= 3000 && from < 3010, `${from}`);
     await setKnob('speed', 4);
     await page.waitForTimeout(1500);
-    assert.ok(await place() - from >= 4, `${await place()}`);
+    const to = await place();
+    assert.ok(to - from >= 4, `${to}`);
     await setKnob('speed', 1);
   });
 
@@ -156,7 +160,7 @@ for (const { name, least } of [{ name: 'arc-trip', least: [30, 20] }, { name: 'k
     await page.addInitScript(() => { Math.random = () => 0.5; });
     const place = async () => {
       await page.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 60000 });
-      await page.mouse.move(200, 200); await page.mouse.move(210, 210);
+      await bring(page);
       await page.waitForTimeout(300);
       return Number(await page.inputValue('#time'));
     };

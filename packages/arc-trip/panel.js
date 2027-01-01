@@ -1,9 +1,9 @@
 // The knobs of a trip on the screen, built from the tables of knobs.js.
-import { comeAndGo, createNames, el } from '../panel/panel.js';
+import { CLOSE, comeAndGo, createNames, el, lastRow } from '../panel/panel.js';
 import { GROUPS } from './knobs.js';
 import { ROUND } from './path.js';
 
-const PAUSE = { name: { en: 'Click the picture to stop and go on.', ja: '画をクリックすると、止まる・動くが切り替わります。' } };
+const PAUSE = { name: { en: 'Click the picture to stop and go on.', ja: '画をクリックすると、止まる・動くが切り替わります。' }, tip: { en: 'While this menu is away, the first click only brings it.', ja: 'このメニューが消えている間は、最初のクリックではメニューが出るだけです。' } };
 const RESET = { name: { en: 'Back to the start values', ja: '初期値に戻す' } };
 const TIME = { name: { en: 'Place on the trip', ja: '旅の位置' }, tip: { en: 'Leaps ahead or back. After an hour the trip begins again.', ja: '好きな場面へ飛びます。旅は1時間で始めに戻ります。' } };
 const clock = s => `${Math.floor(s/60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -37,7 +37,7 @@ export function createPanel(root, knobs, { onChange, onReset, onTime }) {
     const here = rows.filter(r => r.group === g.id).map(r => r.row);
     if (here.length) root.append(named(el('h2'), g), ...here);
   }
-  root.append(named(el('p'), PAUSE), el('div', { className: 'row' }, other));
+  root.append(named(el('p'), PAUSE), named(el('p'), CLOSE), lastRow(other));
   begin(other);
   comeAndGo(root);
   return {

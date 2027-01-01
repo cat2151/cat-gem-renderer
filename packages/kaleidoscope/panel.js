@@ -1,13 +1,13 @@
-// The kaleidoscope's knobs on the screen, built from the tables of `knobs.js`. The panel stays away until the mouse
-// moves or a finger touches the picture, and goes away again when nothing has been done for a while.
-import { comeAndGo, createNames, el } from '../panel/panel.js';
+// The kaleidoscope's knobs on the screen, built from the tables of `knobs.js`. The panel stays away until a click
+// or a tap on the picture, and goes away at a click on its edge.
+import { CLOSE, comeAndGo, createNames, el, lastRow } from '../panel/panel.js';
 import { GROUPS, isSwitch, KNOBS, PAUSE, STARTS, UNREAL, valueText, VESSELS } from './knobs.js';
 
 /** Where the ids of the open groups are kept, apart from the knobs: a starting point puts those back, and leaves the groups as they are. */
 const OPEN = 'kaleidoscope-open';
 
 /**
- * Fills `root` with the starting points, the knobs and the vessels, the language button, and a line that names what is not real.
+ * Fills `root` with the starting points, the knobs and the vessels, the link to the repository, the language button, and a line that names what is not real.
  * `onStart(id)` is called for a chosen starting point, also the current one; `onChange({ id: value, … })` for changed knobs and for the `vessel`.
  * `show(start, values, unreal)` puts a state on the screen; `unreal` is what is not as in a real kaleidoscope, knobs and others, as `{ id, name }`.
  */
@@ -49,7 +49,7 @@ export function createPanel(root, { onStart, onChange }) {
     return el('details', { id: `group-${g.id}`, open: wereOpen.includes(g.id) }, el('summary', {}, named(el('h2'), g)), ...rows);
   });
   for (const e of groups) e.addEventListener('toggle', () => localStorage.setItem(OPEN, GROUPS.filter((_, i) => groups[i].open).map(g => g.id).join(' ')));
-  root.append(...groups, named(el('p'), PAUSE), el('div', { className: 'row' }, other), line);
+  root.append(...groups, named(el('p'), PAUSE), named(el('p'), CLOSE), lastRow(other), line);
   begin(other, write);
 
   comeAndGo(root);

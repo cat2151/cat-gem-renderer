@@ -1,4 +1,4 @@
-// The page of a trip: it flies on by itself, a click stops it and lets it go on, and a panel has its knobs.
+// The page of a trip: it flies on by itself, a click brings the panel with its knobs, and the next one stops the trip or lets it go on.
 import { createTimer } from '../kaleidoscope/pace.js';
 import { valuesOf } from './knobs.js';
 import { createPanel } from './panel.js';

@@ -122,10 +122,10 @@ export const OPAL_GLOW = Object.freeze({ id: 'opals', name: { en: 'Opal glow', j
 export const unreal = (values, gems) => KNOBS.filter(k => k.real !== undefined && (k.vessel ?? values.vessel) === values.vessel && values[k.id] !== k.real 
   && (gems || k.id !== 'idle' && k.id !== 'whole') && (values.mirrors === 2 || k.id !== 'whole') && (values.retro || values.small || gems || k.id !== 'mood'));
 
-/** What a click on the picture does. */
+/** What a click on the picture does while the panel is there. */
 export const PAUSE = Object.freeze({
   name: { en: 'Click the picture to pause or resume', ja: '画をクリックすると止まる・動く' },
-  tip: { en: 'Stops the motion; click again to start it.', ja: '動きを止めます。もう一度クリックすると動き出します。' },
+  tip: { en: 'Stops the motion; click again to start it. While this menu is away, the first click only brings it.', ja: '動きを止めます。もう一度クリックすると動き出します。このメニューが消えている間は、最初のクリックではメニューが出るだけです。' },
 });
 
 /** Every knob's value and the `vessel`: the starting point's, except what was changed since it was chosen. */
